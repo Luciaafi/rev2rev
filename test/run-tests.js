@@ -1,5 +1,5 @@
 /**
- * drawdiff's tests. No framework, no network: node test/run-tests.js
+ * rev2rev's tests. No framework, no network: node test/run-tests.js
  *
  * Fixtures are generated first if they are missing, so a clean checkout can
  * run the suite straight away.
@@ -278,7 +278,7 @@ async function testReportAndPdf(result) {
   const { writeMarkedPdf } = await import("../src/annotate.js");
   const html = fs.readFileSync(await writeReport(r, OUT), "utf8");
 
-  ok(html.includes("__DRAWDIFF__"), "the report carries its data");
+  ok(html.includes("__REV2REV__"), "the report carries its data");
   ok(!/(src|href)\s*=\s*["']https?:/i.test(html), "nothing is loaded from the web");
   ok(/Content-Security-Policy/.test(html) && /connect-src 'none'/.test(html), "the page cannot call home");
   ok(html.includes("1250"), "a change summary made it into the page");
@@ -310,7 +310,7 @@ function testCli() {
   describe("command line");
   const run = (args) => {
     try {
-      const out = execFileSync(process.execPath, [path.join(here, "..", "bin", "drawdiff.js"), ...args], {
+      const out = execFileSync(process.execPath, [path.join(here, "..", "bin", "rev2rev.js"), ...args], {
         encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
       });
       return { code: 0, out };
@@ -339,7 +339,7 @@ function testCli() {
   ok(oneFile.code === 2, "one file is not enough");
 
   const help = run(["--help"]);
-  ok(help.code === 0 && /drawdiff <old\.pdf> <new\.pdf>/.test(help.out), "--help works");
+  ok(help.code === 0 && /rev2rev <old\.pdf> <new\.pdf>/.test(help.out), "--help works");
 }
 
 async function main() {

@@ -1,6 +1,6 @@
 {
-  "name": "drawdiff-desktop",
-  "productName": "drawdiff",
+  "name": "rev2rev-desktop",
+  "productName": "Rev2Rev",
   "version": "0.1.0",
   "description": "Compare two revisions of an engineering drawing, on your own machine",
   "type": "module",
@@ -22,8 +22,8 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "uk.drawdiff.app",
-    "productName": "drawdiff",
+    "appId": "uk.rev2rev.app",
+    "productName": "Rev2Rev",
     "copyright": "MIT licensed",
     "directories": {
       "output": "dist"
@@ -45,7 +45,7 @@
         }
       ],
       "icon": "build/icon.png",
-      "artifactName": "drawdiff-${version}-setup.${ext}"
+      "artifactName": "Rev2Rev-${version}-setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -53,8 +53,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "drawdiff",
-      "uninstallDisplayName": "drawdiff"
+      "shortcutName": "Rev2Rev",
+      "uninstallDisplayName": "Rev2Rev"
     }
   }
 }

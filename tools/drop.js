@@ -14,15 +14,15 @@ import { spawn } from "child_process";
 import { fileURLToPath } from "url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const cli = path.join(here, "..", "bin", "drawdiff.js");
+const cli = path.join(here, "..", "bin", "rev2rev.js");
 const files = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const flags = process.argv.slice(2).filter((a) => a.startsWith("-"));
 
 if (files.length !== 2) {
   process.stdout.write(
-    "\ndrawdiff\n\n" +
+    "\nRev2Rev\n\n" +
       "Select BOTH revisions of the drawing and drag them onto this file together.\n" +
-      "Or from a terminal:   drawdiff <old.pdf> <new.pdf>\n\n",
+      "Or from a terminal:   rev2rev <old.pdf> <new.pdf>\n\n",
   );
   process.exit(2);
 }
@@ -45,12 +45,12 @@ process.stdout.write(
   "\nComparing, oldest file first:\n" +
     `  old  ${path.basename(older.f)}   (${new Date(older.t).toLocaleDateString()})\n` +
     `  new  ${path.basename(newer.f)}   (${new Date(newer.t).toLocaleDateString()})\n` +
-    "If that is the wrong way round, run drawdiff from a terminal with the old file first.\n\n",
+    "If that is the wrong way round, run rev2rev from a terminal with the old file first.\n\n",
 );
 
 const out = path.join(
   path.dirname(newer.f),
-  "drawdiff-" + path.basename(newer.f).replace(/\.pdf$/i, ""),
+  "rev2rev-" + path.basename(newer.f).replace(/\.pdf$/i, ""),
 );
 
 const child = spawn(process.execPath, [cli, older.f, newer.f, "--out", out, "--open", ...flags], {

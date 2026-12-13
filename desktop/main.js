@@ -1,5 +1,5 @@
 /**
- * drawdiff, as a desktop app.
+ * Rev2Rev, as a desktop app.
  *
  * The window shows the same interface as the web version. The difference is
  * what sits behind it: the Node engine, which is faster, can write the
@@ -33,7 +33,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: "#ffffff",
-    title: "drawdiff",
+    title: "Rev2Rev",
     show: false,
     webPreferences: {
       preload: path.join(here, "preload.cjs"),
@@ -93,12 +93,12 @@ function buildMenu() {
       label: "&Help",
       submenu: [
         {
-          label: "About drawdiff",
+          label: "About Rev2Rev",
           click: () =>
             dialog.showMessageBox(win, {
               type: "info",
-              title: "drawdiff",
-              message: `drawdiff ${app.getVersion()}`,
+              title: "Rev2Rev",
+              message: `Rev2Rev ${app.getVersion()}`,
               detail:
                 "Compares two revisions of an engineering drawing and lists what changed.\n\n" +
                 "Everything happens on this computer. The app makes no network requests, " +
@@ -116,7 +116,7 @@ function buildMenu() {
 
 // ------------------------------------------------------------ comparing ---
 function scratch() {
-  const dir = path.join(os.tmpdir(), "drawdiff", String(Date.now()));
+  const dir = path.join(os.tmpdir(), "rev2rev", String(Date.now()));
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }

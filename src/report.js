@@ -147,7 +147,7 @@ kbd{
 `;
 
 const JS = String.raw`
-const D = window.__DRAWDIFF__;
+const D = window.__REV2REV__;
 const $ = (s) => document.querySelector(s);
 const sheets = D.sheets;
 let si = 0, mode = "changes", fade = true, markers = true, sel = null, swipe = 0.5;
@@ -492,7 +492,7 @@ function csv() {
   const body = rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([body], { type: "text/csv" }));
-  a.download = "drawdiff-changes.csv";
+  a.download = "rev2rev-changes.csv";
   a.click();
 }
 
@@ -529,7 +529,7 @@ export async function writeReport(result, outDir, { single = false } = {}) {
     .split(LS).join("\\u2028")
     .split(PS).join("\\u2029");
 
-  const title = `${result.old.name} → ${result.new.name} — drawdiff`;
+  const title = `${result.old.name} → ${result.new.name} — Rev2Rev`;
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -541,7 +541,7 @@ export async function writeReport(result, outDir, { single = false } = {}) {
 </head>
 <body>
 <header>
-  <h1>drawdiff <span>revision comparison</span></h1>
+  <h1>Rev2Rev <span>revision comparison</span></h1>
   <div class="files">
     <span>old <b>${esc(result.old.name)}</b></span>
     <span class="arrow">→</span>
@@ -609,7 +609,7 @@ export async function writeReport(result, outDir, { single = false } = {}) {
     </div>
   </div>
 </main>
-<script>window.__DRAWDIFF__ = ${data};</script>
+<script>window.__REV2REV__ = ${data};</script>
 <script>${JS}</script>
 </body>
 </html>

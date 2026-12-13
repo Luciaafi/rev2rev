@@ -3,7 +3,7 @@
  *
  * One interface, two hosts. In a browser the comparison runs in a Web Worker
  * from engine/, which is the same code the command line tool runs, and the
- * results can be copied out. In the desktop app, window.drawdiff is there
+ * results can be copied out. In the desktop app, window.rev2rev is there
  * instead: the comparison runs in the Node engine behind it, files are chosen
  * through the system dialog, and the report, the marked-up PDF and the table
  * can be saved to disk. Neither host sends a drawing anywhere.
@@ -12,7 +12,7 @@
 import { EXAMPLE } from "./example.js";
 
 /** The desktop bridge, when the page is running inside the app. */
-const native = typeof window !== "undefined" && window.drawdiff ? window.drawdiff : null;
+const native = typeof window !== "undefined" && window.rev2rev ? window.rev2rev : null;
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -22,7 +22,8 @@ const esc = (s) =>
 // ---------------------------------------------------------------- theme ----
 const root = document.documentElement;
 try {
-  const saved = localStorage.getItem("drawdiff.theme");
+  // drawdiff.theme is what the first published version wrote
+  const saved = localStorage.getItem("rev2rev.theme") || localStorage.getItem("drawdiff.theme");
   if (saved === "dark" || saved === "light") root.dataset.theme = saved;
 } catch {
   /* private browsing */
@@ -32,7 +33,7 @@ $("#theme").onclick = () => {
   const now = root.dataset.theme || (dark ? "dark" : "light");
   root.dataset.theme = now === "dark" ? "light" : "dark";
   try {
-    localStorage.setItem("drawdiff.theme", root.dataset.theme);
+    localStorage.setItem("rev2rev.theme", root.dataset.theme);
   } catch {
     /* ignore */
   }

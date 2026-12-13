@@ -610,7 +610,7 @@ export async function compare(oldFile, newFile, options = {}, assets = null) {
   totals.sheetsIdentical = sheets.filter((s) => s.status === "compared" && s.regions.length === 0).length;
 
   return {
-    tool: "drawdiff",
+    tool: "rev2rev",
     generated: new Date().toISOString(),
     options: {
       dpi: opts.dpi,

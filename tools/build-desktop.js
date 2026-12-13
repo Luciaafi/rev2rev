@@ -6,7 +6,7 @@
  * The app is not a second codebase. The engine is src/ copied verbatim — the
  * Node version, so the app gets the faster renderer, the single-file report
  * and the marked-up PDF. The interface is web/index.html and web/app.js,
- * copied as they are: app.js looks for window.drawdiff and uses the system
+ * copied as they are: app.js looks for window.rev2rev and uses the system
  * file dialogs and real Save buttons when it finds it.
  */
 

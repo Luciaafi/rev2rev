@@ -8,7 +8,7 @@
 
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
-contextBridge.exposeInMainWorld("drawdiff", {
+contextBridge.exposeInMainWorld("rev2rev", {
   /** Compare two drawings. Progress arrives through onProgress. */
   compare: (req) => ipcRenderer.invoke("compare", req),
 

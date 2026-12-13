@@ -1,5 +1,5 @@
 {
-  "name": "drawdiff",
+  "name": "rev2rev",
   "version": "0.1.0",
   "description": "Local revision comparison for engineering drawings (PDF)",
   "scripts": {
@@ -25,7 +25,7 @@
     "pdfjs-dist": "^6.5.438"
   },
   "bin": {
-    "drawdiff": "bin/drawdiff.js"
+    "rev2rev": "bin/rev2rev.js"
   },
   "engines": {
     "node": ">=20"

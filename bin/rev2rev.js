@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * drawdiff — compare two revisions of an engineering drawing, locally.
+ * rev2rev — compare two revisions of an engineering drawing, locally.
  *
- *   drawdiff old.pdf new.pdf [options]
+ *   rev2rev old.pdf new.pdf [options]
  */
 
 import fs from "fs";
@@ -17,12 +17,12 @@ import { toCsv } from "../src/csv.js";
 import { setQuiet, log, bold, dim, green, red, yellow, cyan, fmtBytes } from "../src/util.js";
 
 const USAGE = `
-${bold("drawdiff")} — see what changed between two revisions of a drawing, on your own machine.
+${bold("Rev2Rev")} — see what changed between two revisions of a drawing, on your own machine.
 
-  ${bold("drawdiff <old.pdf> <new.pdf>")} [options]
+  ${bold("rev2rev <old.pdf> <new.pdf>")} [options]
 
 Output
-  -o, --out <dir>        output folder (default: drawdiff-<old>-vs-<new>)
+  -o, --out <dir>        output folder (default: rev2rev-<old>-vs-<new>)
       --single           one self-contained HTML file instead of a folder
       --pdf              also write the new revision marked up with change boxes
       --open             open the report when it is finished
@@ -176,7 +176,7 @@ function parseArgs(argv) {
 
 function defaultOut(oldFile, newFile) {
   const base = (f) => path.basename(f).replace(/\.pdf$/i, "").replace(/[^\w.-]+/g, "_");
-  return `drawdiff-${base(oldFile)}-vs-${base(newFile)}`;
+  return `rev2rev-${base(oldFile)}-vs-${base(newFile)}`;
 }
 
 function ecoSummary(result) {
@@ -258,7 +258,7 @@ async function main() {
   try {
     parsed = parseArgs(process.argv.slice(2));
   } catch (e) {
-    process.stderr.write(red("drawdiff: " + e.message) + "\n");
+    process.stderr.write(red("rev2rev: " + e.message) + "\n");
     process.exit(2);
   }
   const { opts, files } = parsed;
@@ -274,13 +274,13 @@ async function main() {
   setQuiet(opts.quiet);
 
   if (files.length !== 2) {
-    process.stderr.write(red("drawdiff: give exactly two PDF files (old then new)") + "\n");
+    process.stderr.write(red("rev2rev: give exactly two PDF files (old then new)") + "\n");
     return 2;
   }
   const [oldFile, newFile] = files;
   for (const f of files) {
     if (!fs.existsSync(f)) {
-      process.stderr.write(red(`drawdiff: no such file: ${f}`) + "\n");
+      process.stderr.write(red(`rev2rev: no such file: ${f}`) + "\n");
       return 2;
     }
   }
@@ -294,7 +294,7 @@ async function main() {
 
   if (opts.changeOrder) {
     if (!fs.existsSync(opts.changeOrder)) {
-      process.stderr.write(red(`drawdiff: no such change order file: ${opts.changeOrder}`) + "\n");
+      process.stderr.write(red(`rev2rev: no such change order file: ${opts.changeOrder}`) + "\n");
       return 2;
     }
     checkChangeOrder(result, fs.readFileSync(opts.changeOrder, "utf8"), {
@@ -343,6 +343,6 @@ function maybeStrip(v, opts) {
 main()
   .then((code) => process.exit(code))
   .catch((e) => {
-    process.stderr.write(red("drawdiff: " + (e && e.stack ? e.stack : e)) + "\n");
+    process.stderr.write(red("rev2rev: " + (e && e.stack ? e.stack : e)) + "\n");
     process.exit(2);
   });

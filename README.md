@@ -1,4 +1,4 @@
-# drawdiff
+# Rev2Rev
 
 Compare two revisions of an engineering drawing and show what changed — on your
 own machine, with nothing uploaded anywhere.
@@ -6,7 +6,7 @@ own machine, with nothing uploaded anywhere.
 It is built for the job reviewers actually do: finding the dimension that moved,
 the note that was deleted, the hole that appeared, between rev A and rev B of a
 PDF. Where `diff-pdf` compares pixels and drowns you in false positives the
-moment a sheet is re-plotted a millimetre off, drawdiff registers the two sheets
+moment a sheet is re-plotted a millimetre off, Rev2Rev registers the two sheets
 first, then reports changes as a numbered list you can read:
 
 ```
@@ -23,7 +23,7 @@ first, then reports changes as a numbered list you can read:
 | --- | --- | --- |
 | **Desktop app** | a Windows installer; double-click and go | a reviewer who wants no terminal |
 | **Web page** | the same thing in a browser tab | trying it, or a machine you can't install on |
-| **Command line** | `drawdiff old.pdf new.pdf` | checks in a script, or before an issue |
+| **Command line** | `rev2rev old.pdf new.pdf` | checks in a script, or before an issue |
 
 All three run the same comparison code, and none of them uploads anything.
 
@@ -32,10 +32,10 @@ All three run the same comparison code, and none of them uploads anything.
 Needs Node 20 or newer. Nothing else — no Python, no poppler, no ImageMagick.
 
 ```bash
-git clone <this repo> drawdiff
-cd drawdiff
+git clone <this repo> rev2rev
+cd rev2rev
 npm install
-npm link          # optional: puts `drawdiff` on your PATH
+npm link          # optional: puts `rev2rev` on your PATH
 ```
 
 ### The desktop app
@@ -46,7 +46,7 @@ node tools/build-web.js       # the interface
 node tools/build-desktop.js   # assemble desktop/
 cd desktop && npm install && node node_modules/electron/install.js
 npm start                     # run it
-npm run dist                  # dist/drawdiff-<version>-setup.exe
+npm run dist                  # dist/Rev2Rev-<version>-setup.exe
 ```
 
 It is the browser interface with the Node engine behind it, so it also writes
@@ -69,7 +69,7 @@ them to. It cannot write files, so it offers the change table as a copy instead.
 ## Use
 
 ```bash
-drawdiff rev-A.pdf rev-B.pdf --open
+rev2rev rev-A.pdf rev-B.pdf --open
 ```
 
 On Windows, someone who would rather not open a terminal can select both
@@ -96,12 +96,12 @@ sheets, `?` lists the rest.
 Useful flags:
 
 ```bash
-drawdiff old.pdf new.pdf --single        # one HTML file, images embedded — emailable
-drawdiff old.pdf new.pdf --pdf           # also mark up the new PDF with numbered boxes
-drawdiff old.pdf new.pdf --dpi 300       # finer detail, slower
-drawdiff old.pdf new.pdf --no-raster     # text only: a fast "what wording changed?"
-drawdiff old.pdf new.pdf --pages 3       # just sheet 3
-drawdiff --help
+rev2rev old.pdf new.pdf --single        # one HTML file, images embedded — emailable
+rev2rev old.pdf new.pdf --pdf           # also mark up the new PDF with numbered boxes
+rev2rev old.pdf new.pdf --dpi 300       # finer detail, slower
+rev2rev old.pdf new.pdf --no-raster     # text only: a fast "what wording changed?"
+rev2rev old.pdf new.pdf --pages 3       # just sheet 3
+rev2rev --help
 ```
 
 Exit code is 0 if the drawings match, 1 if they differ, 2 on an error — so it
@@ -116,7 +116,7 @@ change that nobody asked for?". Save the ECO/ECN list as a text file, one change
 per line, and pass it in:
 
 ```bash
-drawdiff rev-A.pdf rev-B.pdf --change-order ECO-4412.txt
+rev2rev rev-A.pdf rev-B.pdf --change-order ECO-4412.txt
 ```
 
 Every difference found is matched against the list, and the summary splits three
@@ -144,7 +144,7 @@ too, and `--eco-threshold` moves the bar (0–1, default 0.3).
 
 **It lines the sheets up first.** Two plots of the same drawing are never
 pixel-identical — the frame sits a few points over, the scale is off by a
-fraction of a percent, someone re-issued A3 as A4. drawdiff estimates a
+fraction of a percent, someone re-issued A3 as A4. Rev2Rev estimates a
 scale-and-shift from text that appears exactly once on each sheet (title block
 fields, note lines, dimension strings), fits it with RANSAC so that text which
 genuinely moved is treated as an outlier rather than dragging the fit, and
@@ -217,7 +217,7 @@ Layout:
 
 | file | what's in it |
 | --- | --- |
-| `bin/drawdiff.js` | command line |
+| `bin/rev2rev.js` | command line |
 | `tools/drop.js` | the drag-and-drop launcher |
 | `src/render.js` | pdf.js: page rasterising and text extraction |
 | `src/align.js` | registration — text anchors, ink extent, projection, refinement |
