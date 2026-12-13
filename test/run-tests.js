@@ -27,6 +27,7 @@ import {
 } from "../src/text.js";
 import { parsePageSpec } from "../src/pair.js";
 import { dilate, changeMap, clusterChanges } from "../src/raster.js";
+import { testChangeOrder } from "./eco-cases.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const F = (n) => path.join(here, "fixtures", n);
@@ -354,6 +355,7 @@ async function main() {
   await testAlignHelpers();
   await testPageSpec();
   await testTextOnlyMode();
+  await testChangeOrder(ok, describe, r);
   await testReportAndPdf(r);
   testCli();
 

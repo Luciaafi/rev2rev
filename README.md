@@ -68,8 +68,39 @@ drawdiff --help
 
 Exit code is 0 if the drawings match, 1 if they differ, 2 on an error — so it
 drops into a script or a pre-issue check. `changes.json` next to the report has
-every change with its position in millimetres, for anything else you want to
-build on top.
+every change with its position in millimetres, and `changes.csv` the same as a
+was/is table you can paste into a checking sheet.
+
+## Checking against the change order
+
+The question at a drawing check is rarely "what changed?" but "did anything
+change that nobody asked for?". Save the ECO/ECN list as a text file, one change
+per line, and pass it in:
+
+```bash
+drawdiff rev-A.pdf rev-B.pdf --change-order ECO-4412.txt
+```
+
+Every difference found is matched against the list, and the summary splits three
+ways:
+
+```
+Against the change order:
+  5 change(s) are on the list, 10 in the title block or revision table (not checked)
+  4 change(s) are NOT on the change order:
+      NE-2043-001 #7  line work removed (18 × 18 mm)
+      …
+  1 item(s) on the change order were not found on the drawing:
+      Fit a drain plug to the sump
+```
+
+Matching is deliberately generous — a change order is written in prose ("open out
+the four bolt holes to Ø26") and the drawing says `"4 x Ø 24" → "4 x Ø 26"` — so
+numbers shared between the two count for most. A near miss filed under the right
+line is easy for a checker to dismiss; a real change buried in a list of fifty is
+not. The title block and revision table change on every issue by definition, so
+they are set aside rather than flagged; `--eco-strict` holds them to the list
+too, and `--eco-threshold` moves the bar (0–1, default 0.3).
 
 ## What it does that a pixel diff doesn't
 

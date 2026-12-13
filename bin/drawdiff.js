@@ -12,6 +12,8 @@ import { compare, DEFAULTS } from "../src/compare.js";
 import { folderAssets, inlineAssets } from "../src/assets.js";
 import { writeReport } from "../src/report.js";
 import { writeMarkedPdf } from "../src/annotate.js";
+import { checkChangeOrder } from "../src/eco.js";
+import { toCsv } from "../src/csv.js";
 import { setQuiet, log, bold, dim, green, red, yellow, cyan, fmtBytes } from "../src/util.js";
 
 const USAGE = `
@@ -25,6 +27,15 @@ Output
       --pdf              also write the new revision marked up with change boxes
       --open             open the report when it is finished
       --json <file>      write the change list somewhere else as well
+      --csv <file>       write the was/is change table as CSV
+                         (always written as changes.csv in the output folder)
+
+Checking against a change order
+      --change-order <f> a text file listing the changes that were asked for;
+                         every difference not on the list is flagged
+      --eco-threshold <n> how close a match has to be, 0-1, default 0.3
+      --eco-strict       also hold the title block and revision table to the
+                         change order (off by default: they change every issue)
   -q, --quiet            only print the summary
 
 Comparison
@@ -88,6 +99,19 @@ function parseArgs(argv) {
         break;
       case "--json":
         opts.jsonOut = next(a);
+        break;
+      case "--csv":
+        opts.csvOut = next(a);
+        break;
+      case "--change-order":
+      case "--eco":
+        opts.changeOrder = next(a);
+        break;
+      case "--eco-threshold":
+        opts.ecoThreshold = num(a, 0, 1);
+        break;
+      case "--eco-strict":
+        opts.ecoStrict = true;
         break;
       case "-q":
       case "--quiet":
@@ -155,6 +179,32 @@ function defaultOut(oldFile, newFile) {
   return `drawdiff-${base(oldFile)}-vs-${base(newFile)}`;
 }
 
+function ecoSummary(result) {
+  const eco = result.eco;
+  if (!eco || !eco.provided) return [];
+  const lines = ["", bold("Against the change order:")];
+  const c = eco.counts;
+  lines.push(
+    `  ${green(String(c.listed))} change(s) are on the list` +
+      (c.routine ? dim(`, ${c.routine} in the title block or revision table (not checked)`) : ""),
+  );
+  if (c.unlisted) {
+    lines.push(`  ${red(bold(String(c.unlisted) + " change(s) are NOT on the change order:"))}`);
+    for (const u of eco.unlisted.slice(0, 12)) {
+      lines.push(`      ${u.sheet} #${u.n ?? "-"}  ${u.summary}`);
+    }
+    if (eco.unlisted.length > 12) lines.push(dim(`      … and ${eco.unlisted.length - 12} more`));
+  } else {
+    lines.push(`  ${green("Nothing changed that was not asked for.")}`);
+  }
+  if (c.notDone) {
+    lines.push(`  ${yellow(String(c.notDone) + " item(s) on the change order were not found on the drawing:")}`);
+    for (const i of eco.notDone.slice(0, 8)) lines.push(`      ${i.n}. ${i.text}`);
+    if (eco.notDone.length > 8) lines.push(dim(`      … and ${eco.notDone.length - 8} more`));
+  }
+  return lines;
+}
+
 function summarise(result) {
   const t = result.totals;
   const lines = [];
@@ -193,6 +243,7 @@ function summarise(result) {
     const notable = s.regions.filter((r) => r.events.length).slice(0, 4);
     for (const r of notable) lines.push(dim(`      ${r.n}. ${r.summary}`));
   }
+  lines.push(...ecoSummary(result));
   return lines.join("\n");
 }
 
@@ -241,11 +292,25 @@ async function main() {
   const t0 = Date.now();
   const result = await compare(oldFile, newFile, opts, assets);
 
+  if (opts.changeOrder) {
+    if (!fs.existsSync(opts.changeOrder)) {
+      process.stderr.write(red(`drawdiff: no such change order file: ${opts.changeOrder}`) + "\n");
+      return 2;
+    }
+    checkChangeOrder(result, fs.readFileSync(opts.changeOrder, "utf8"), {
+      threshold: opts.ecoThreshold,
+      ignoreRoutine: !opts.ecoStrict,
+    });
+  }
+
   const reportFile = await writeReport(result, outDir, { single: opts.single });
   const jsonFile = path.join(outDir, "changes.json");
   const json = JSON.stringify(result, (k, v) => (k === "crops" || k === "image" ? maybeStrip(v, opts) : v), 2);
   fs.writeFileSync(jsonFile, json);
   if (opts.jsonOut) fs.writeFileSync(opts.jsonOut, json);
+  const csvFile = path.join(outDir, "changes.csv");
+  fs.writeFileSync(csvFile, toCsv(result));
+  if (opts.csvOut) fs.writeFileSync(opts.csvOut, toCsv(result));
 
   let pdfFile = null;
   if (opts.markedPdf) pdfFile = await writeMarkedPdf(result, newFile, outDir);
@@ -257,6 +322,7 @@ async function main() {
   say("");
   say(`${bold("report")}  ${reportFile}`);
   say(`${dim("changes")} ${jsonFile}`);
+  say(`${dim("table")}   ${csvFile}`);
   if (pdfFile) say(`${dim("marked")}  ${pdfFile}`);
   log(dim(`${fmtBytes(assets.bytes)} of images · ${((Date.now() - t0) / 1000).toFixed(1)}s`));
 
