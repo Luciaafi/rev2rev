@@ -1,25 +1,51 @@
 let VERBOSE = true;
+let sink = null;
 
 export function setQuiet(q) {
   VERBOSE = !q;
 }
 
+/**
+ * Send progress somewhere other than the terminal — a window, a log file.
+ * Each call gets { kind: "log" | "step" | "done", text, ms }. With a sink set,
+ * nothing is written to stderr: a desktop window has no terminal behind it.
+ *
+ * @param {null|(e:{kind:string,text:string,ms?:number})=>void} fn
+ */
+export function setLogSink(fn) {
+  sink = fn;
+}
+
+function emit(kind, text, ms) {
+  if (!sink) return false;
+  try {
+    sink({ kind, text, ms });
+  } catch {
+    /* a broken sink must not stop the comparison */
+  }
+  return true;
+}
+
 export function log(...a) {
+  if (emit("log", a.join(" "))) return;
   if (VERBOSE) process.stderr.write(a.join(" ") + "\n");
 }
 
 let lastStep = null;
 export function step(msg) {
-  if (!VERBOSE) return;
   lastStep = { msg, t: Date.now() };
+  if (emit("step", msg)) return;
+  if (!VERBOSE) return;
   process.stderr.write("  " + msg + " ... ");
 }
 
 export function done(extra) {
-  if (!VERBOSE) return;
   const ms = lastStep ? Date.now() - lastStep.t : 0;
-  process.stderr.write((extra ? extra + " " : "") + dim(`(${fmtMs(ms)})`) + "\n");
+  const msg = (lastStep ? lastStep.msg : "") + (extra ? " " + extra : "");
   lastStep = null;
+  if (emit("done", msg, ms)) return;
+  if (!VERBOSE) return;
+  process.stderr.write((extra ? extra + " " : "") + dim(`(${fmtMs(ms)})`) + "\n");
 }
 
 const useColour = process.stderr.isTTY && !process.env.NO_COLOR;

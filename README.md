@@ -17,7 +17,17 @@ first, then reports changes as a numbered list you can read:
     11. "1200" → "1250"
 ```
 
-## Install
+## Three ways to run it
+
+| | what it is | for |
+| --- | --- | --- |
+| **Desktop app** | a Windows installer; double-click and go | a reviewer who wants no terminal |
+| **Web page** | the same thing in a browser tab | trying it, or a machine you can't install on |
+| **Command line** | `drawdiff old.pdf new.pdf` | checks in a script, or before an issue |
+
+All three run the same comparison code, and none of them uploads anything.
+
+### Install
 
 Needs Node 20 or newer. Nothing else — no Python, no poppler, no ImageMagick.
 
@@ -27,6 +37,34 @@ cd drawdiff
 npm install
 npm link          # optional: puts `drawdiff` on your PATH
 ```
+
+### The desktop app
+
+```bash
+node test/make-fixtures.js    # the worked example the app ships with
+node tools/build-web.js       # the interface
+node tools/build-desktop.js   # assemble desktop/
+cd desktop && npm install && node node_modules/electron/install.js
+npm start                     # run it
+npm run dist                  # dist/drawdiff-<version>-setup.exe
+```
+
+It is the browser interface with the Node engine behind it, so it also writes
+the single-file report, the marked-up PDF and the change table straight to
+disk. The window makes no network requests at all — every http and https
+request is refused in `main.js`, and the two interface fonts ship with the app.
+
+### The web page
+
+```bash
+node tools/build-web.js
+node tools/serve-web.js       # http://localhost:8777
+```
+
+`web/` is a static folder: the engine, pdf.js and its fonts, nothing else. Put
+it behind any web server, or on a USB stick. The drawings are read in the
+browser, in a worker, and never sent anywhere — the page has no server to send
+them to. It cannot write files, so it offers the change table as a copy instead.
 
 ## Use
 

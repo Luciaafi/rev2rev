@@ -1,12 +1,18 @@
 /**
- * The page: picking files, driving the worker, and the sheet viewer.
+ * The page: picking files, running the comparison, and the sheet viewer.
  *
- * The comparison itself lives in engine/, which is the same code the command
- * line tool runs. Nothing here uploads anything — the PDFs are read straight
- * from the file input into a Web Worker.
+ * One interface, two hosts. In a browser the comparison runs in a Web Worker
+ * from engine/, which is the same code the command line tool runs, and the
+ * results can be copied out. In the desktop app, window.drawdiff is there
+ * instead: the comparison runs in the Node engine behind it, files are chosen
+ * through the system dialog, and the report, the marked-up PDF and the table
+ * can be saved to disk. Neither host sends a drawing anywhere.
  */
 
 import { EXAMPLE } from "./example.js";
+
+/** The desktop bridge, when the page is running inside the app. */
+const native = typeof window !== "undefined" && window.drawdiff ? window.drawdiff : null;
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -112,6 +118,13 @@ function bytesOf(file) {
   return file.arrayBuffer().then((b) => ({ name: file.name, bytes: new Uint8Array(b) }));
 }
 
+function failed(message, hint) {
+  show("setup");
+  $("#setupNote").innerHTML =
+    `<span class="err">That did not work: ${esc(message)}</span><br>` +
+    (hint || "If the file is a scan or came out of an unusual plotter, try the quick look setting first.");
+}
+
 async function run(oldInput, newInput, label, example) {
   isExample = !!example;
   show("progress");
@@ -119,6 +132,23 @@ async function run(oldInput, newInput, label, example) {
   $("#pwhat").textContent = label || "Comparing the drawings";
   for (const u of urls) URL.revokeObjectURL(u);
   urls = [];
+
+  // In the desktop app the Node engine does the work, in its own thread, and
+  // hands back images already written to a scratch folder.
+  if (native) {
+    try {
+      const m = await native.compare({
+        old: oldInput,
+        new: newInput,
+        options: { dpi: +$("#dpi").value },
+        changeOrder: $("#eco").value,
+      });
+      present(m);
+    } catch (e) {
+      failed(e && e.message ? e.message : String(e));
+    }
+    return;
+  }
 
   if (worker) worker.terminate();
   worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -137,15 +167,11 @@ async function run(oldInput, newInput, label, example) {
     } else if (m.type === "error") {
       worker.terminate();
       worker = null;
-      show("setup");
-      $("#setupNote").innerHTML =
-        `<span class="err">That did not work: ${esc(m.message)}</span><br>` +
-        "If the file is a scan or came out of an unusual plotter, try the quick look setting first.";
+      failed(m.message);
     }
   };
   worker.onerror = (e) => {
-    show("setup");
-    $("#setupNote").innerHTML = `<span class="err">The comparison could not start: ${esc(e.message || "worker failed")}</span>`;
+    failed(e.message || "the comparison could not start", "Reload the page and try again.");
   };
 
   worker.postMessage({
@@ -159,8 +185,16 @@ async function run(oldInput, newInput, label, example) {
 
 $("#go").onclick = async () => {
   if (!(chosen.old && chosen.new)) return;
+  // the desktop engine reads from disk, so it wants the path, not the bytes
+  if (native) return run(pathOf(chosen.old), pathOf(chosen.new));
   run(await bytesOf(chosen.old), await bytesOf(chosen.new));
 };
+
+/** What the desktop host needs to open a file the viewer picked or dropped. */
+function pathOf(file) {
+  const p = file.path || (native.pathFor ? native.pathFor(file) : null);
+  return { name: file.name, path: p };
+}
 $("#restart").onclick = () => {
   show("setup");
   isExample = false;
@@ -174,21 +208,43 @@ function fromBase64(b64) {
   return out;
 }
 
-function loadExample() {
+async function loadExample() {
   $("#eco").value = EXAMPLE.order;
   $("#ecoPanel").open = true;
   setFile("old", null);
   setFile("new", null);
   $("#dropOld").querySelector(".file").textContent = EXAMPLE.old.name;
   $("#dropNew").querySelector(".file").textContent = EXAMPLE.new.name;
-  return run(
-    { name: EXAMPLE.old.name, bytes: fromBase64(EXAMPLE.old.b64) },
-    { name: EXAMPLE.new.name, bytes: fromBase64(EXAMPLE.new.b64) },
-    "Comparing the example drawing",
-    true,
-  );
+  const pair = native
+    ? await native.example()
+    : [
+        { name: EXAMPLE.old.name, bytes: fromBase64(EXAMPLE.old.b64) },
+        { name: EXAMPLE.new.name, bytes: fromBase64(EXAMPLE.new.b64) },
+      ];
+  return run(pair[0], pair[1], "Comparing the example drawing", true);
 }
 $("#demo").onclick = loadExample;
+
+// The desktop app opens files through the system dialog as well as by drop.
+if (native) {
+  for (const [id, slot] of [["#dropOld", "old"], ["#dropNew", "new"]]) {
+    const el = $(id);
+    el.querySelector("input[type=file]").remove();
+    el.querySelector(".hint").textContent = "Drop a PDF, or click to browse";
+    el.style.cursor = "pointer";
+    el.onclick = async () => {
+      const f = await native.pick(slot === "old" ? "Previous revision" : "New revision");
+      if (f) setFile(slot, f);
+    };
+  }
+  native.onMenu((what) => {
+    if (what === "example") loadExample();
+    else if (what === "open-old") $("#dropOld").click();
+    else if (what === "open-new") $("#dropNew").click();
+    else if (what === "compare") $("#go").click();
+    else if (what.startsWith("save-")) save(what.slice(5));
+  });
+}
 
 // --------------------------------------------------------------- results ---
 let sheets = [];
@@ -234,23 +290,25 @@ function present(m) {
   filters.cats.clear();
   for (const k of Object.keys(imgs)) delete imgs[k];
 
-  // object URLs for the images the worker encoded
+  // In the browser the worker hands back the images as Blobs under a key; in
+  // the desktop app they are already files, and the reference is their URL.
   const map = {};
   for (const [key, blob] of Object.entries(m.blobs || {})) {
     const u = URL.createObjectURL(blob);
     urls.push(u);
     map[key] = u;
   }
+  const at = (ref) => (ref ? (m.blobs ? map[ref] : ref) : null);
   for (const s of sheets) {
     if (s.image) {
-      s.image.old = s.image.old ? map[s.image.old] : null;
-      s.image.new = map[s.image.new];
-      s.image.mask = map[s.image.mask];
+      s.image.old = at(s.image.old);
+      s.image.new = at(s.image.new);
+      s.image.mask = at(s.image.mask);
     }
     for (const r of s.regions || []) {
       if (r.crops) {
-        r.crops.before = r.crops.before ? map[r.crops.before] : null;
-        r.crops.after = r.crops.after ? map[r.crops.after] : null;
+        r.crops.before = at(r.crops.before);
+        r.crops.after = at(r.crops.after);
       }
     }
   }
@@ -808,7 +866,44 @@ addEventListener("keydown", (e) => {
   }
 });
 
-$("#copyCsv").onclick = async (e) => {
+/**
+ * Saving, in the desktop app only: the single-file report, the new PDF with
+ * every change boxed and numbered, or the was/is table.
+ */
+async function save(kind) {
+  if (!native || !D) return;
+  const btn = $("#saveBtns [data-save='" + kind + "']");
+  const was = btn ? btn.textContent : "";
+  if (btn) btn.textContent = "Saving…";
+  try {
+    const to = await native.save(kind);
+    if (btn) btn.textContent = to ? "Saved" : was;
+  } catch (e) {
+    if (btn) btn.textContent = "Could not save";
+    failed(e && e.message ? e.message : String(e), "The comparison is still on screen.");
+  }
+  if (btn) setTimeout(() => (btn.textContent = was), 2000);
+}
+
+if (native) {
+  // the Copy button is for a page that cannot write files; this one can
+  $("#copyCsv").remove();
+  const bar = document.createElement("span");
+  bar.id = "saveBtns";
+  bar.style.display = "contents";
+  bar.innerHTML = [
+    ["report", "Save report", "One HTML file with every crop in it, to send to anyone"],
+    ["pdf", "Save PDF", "The new drawing with every change boxed and numbered"],
+    ["csv", "Save table", "The was/is list, for a checking sheet"],
+  ]
+    .map(([k, l, t]) => `<button class="btn ghost small" data-save="${k}" title="${t}">${l}</button>`)
+    .join("");
+  $("#restart").before(bar);
+  for (const b of bar.querySelectorAll("button")) b.onclick = () => save(b.dataset.save);
+}
+
+if ($("#copyCsv"))
+  $("#copyCsv").onclick = async (e) => {
   const btn = e.currentTarget;
   try {
     await navigator.clipboard.writeText(D.csv);

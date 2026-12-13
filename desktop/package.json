@@ -1,0 +1,60 @@
+{
+  "name": "drawdiff-desktop",
+  "productName": "drawdiff",
+  "version": "0.1.0",
+  "description": "Compare two revisions of an engineering drawing, on your own machine",
+  "type": "module",
+  "main": "main.js",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "dir": "electron-builder --win --dir"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "uk.drawdiff.app",
+    "productName": "drawdiff",
+    "copyright": "MIT licensed",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "engine-worker.js",
+      "engine/**/*",
+      "renderer/**/*",
+      "example/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "drawdiff-${version}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "drawdiff",
+      "uninstallDisplayName": "drawdiff"
+    }
+  }
+}

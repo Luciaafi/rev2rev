@@ -8,3 +8,10 @@ drawdiff-*/
 web/engine/
 web/vendor/
 web/example.js
+
+# desktop app: assembled by tools/build-desktop.js, built by electron-builder
+desktop/engine/
+desktop/renderer/
+desktop/example/
+desktop/dist/
+desktop/node_modules/
