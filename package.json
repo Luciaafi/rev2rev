@@ -1,0 +1,38 @@
+{
+  "name": "drawdiff",
+  "version": "0.1.0",
+  "description": "Local revision comparison for engineering drawings (PDF)",
+  "scripts": {
+    "test": "node test/run-tests.js",
+    "fixtures": "node test/make-fixtures.js && node test/make-variants.js"
+  },
+  "keywords": [
+    "pdf",
+    "diff",
+    "engineering",
+    "drawing",
+    "revision",
+    "cad",
+    "compare",
+    "offline"
+  ],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "bin": {
+    "drawdiff": "bin/drawdiff.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ]
+}

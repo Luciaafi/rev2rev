@@ -1,0 +1,158 @@
+# drawdiff
+
+Compare two revisions of an engineering drawing and show what changed — on your
+own machine, with nothing uploaded anywhere.
+
+It is built for the job reviewers actually do: finding the dimension that moved,
+the note that was deleted, the hole that appeared, between rev A and rev B of a
+PDF. Where `diff-pdf` compares pixels and drowns you in false positives the
+moment a sheet is re-plotted a millimetre off, drawdiff registers the two sheets
+first, then reports changes as a numbered list you can read:
+
+```
+~ NE-2043-001  13 changes (5 revision, 4 dimension, 2 geometry, 2 note)
+     4. "4 x Ø 24" → "4 x Ø 26"
+     5. added "Ø 20 THRU"
+     8. removed "3. WELDS TO BE 6mm FILLET ALL ROUND TO BS EN ISO 5817 LEVEL C."
+    11. "1200" → "1250"
+```
+
+## Install
+
+Needs Node 20 or newer. Nothing else — no Python, no poppler, no ImageMagick.
+
+```bash
+git clone <this repo> drawdiff
+cd drawdiff
+npm install
+npm link          # optional: puts `drawdiff` on your PATH
+```
+
+## Use
+
+```bash
+drawdiff rev-A.pdf rev-B.pdf --open
+```
+
+That writes a folder next to you containing `index.html` — open it in any
+browser. Old revision first, new revision second.
+
+The report has the change list on the left and the sheet on the right, and five
+ways to look at it:
+
+| view | what you see |
+| --- | --- |
+| **changes** | the new sheet dimmed, with additions in green and deletions in red |
+| **new** / **old** | either revision on its own, aligned to the same position |
+| **overlay** | both at once — old in red, new in blue, unchanged in black |
+| **swipe** | drag a divider across the sheet between the two |
+
+Click any change to zoom to it; each one also carries a before/after crop at
+full resolution. Arrow keys step through the changes, `[` and `]` through the
+sheets, `?` lists the rest.
+
+Useful flags:
+
+```bash
+drawdiff old.pdf new.pdf --single        # one HTML file, images embedded — emailable
+drawdiff old.pdf new.pdf --pdf           # also mark up the new PDF with numbered boxes
+drawdiff old.pdf new.pdf --dpi 300       # finer detail, slower
+drawdiff old.pdf new.pdf --no-raster     # text only: a fast "what wording changed?"
+drawdiff old.pdf new.pdf --pages 3       # just sheet 3
+drawdiff --help
+```
+
+Exit code is 0 if the drawings match, 1 if they differ, 2 on an error — so it
+drops into a script or a pre-issue check. `changes.json` next to the report has
+every change with its position in millimetres, for anything else you want to
+build on top.
+
+## What it does that a pixel diff doesn't
+
+**It lines the sheets up first.** Two plots of the same drawing are never
+pixel-identical — the frame sits a few points over, the scale is off by a
+fraction of a percent, someone re-issued A3 as A4. drawdiff estimates a
+scale-and-shift from text that appears exactly once on each sheet (title block
+fields, note lines, dimension strings), fits it with RANSAC so that text which
+genuinely moved is treated as an outlier rather than dragging the fit, and
+corrects for it before comparing. With no usable text — a scan — it recovers the
+scale from the extent of the ink instead. Every candidate alignment, including
+*doing nothing*, is scored on the actual sheets and the best one wins, so
+alignment can never make a comparison worse.
+
+**It tolerates what doesn't matter.** A pixel only counts as added if there is
+no ink within a pixel or so of it on the other sheet, so line-weight changes and
+anti-aliasing stay out of the report.
+
+**It reads the drawing.** Text runs are reassembled into lines and matched
+across revisions by content and position, so a changed dimension is reported as
+`"1200" → "1250"` rather than a smudge, a deleted note is reported as deleted,
+and a note that only shifted because the one above it was removed is labelled as
+renumbered. Changes are grouped into regions, numbered in reading order, and
+classified — dimension, note, geometry, title block, revision — so you can hide
+the revision-table rows that change on every issue and look at the drawing.
+
+**It handles the awkward cases.** Sheets are paired by drawing number rather
+than page order, so an inserted sheet doesn't knock the rest out of step. A
+revision re-issued on a turned page is detected and rotated back. A sheet only
+in one revision is called out as added or dropped. Sheets with no text layer
+still get compared, and the report says plainly that the comparison was visual
+only.
+
+## Nothing leaves the machine
+
+PDFs are parsed by a local copy of pdf.js with JavaScript execution disabled and
+its font and cmap data read from `node_modules` — no fetching. The report is a
+plain file with its own content-security policy forbidding network access; it
+loads no fonts, no scripts, no analytics. There is no telemetry and no temporary
+upload. You can unplug the network and it works the same.
+
+## Limits, honestly
+
+- **Rotation** is only corrected in quarter turns. A scan that went through the
+  feeder crooked by a degree is not deskewed, and will report noise.
+- **A scan with no text layer** can only be compared visually: the report will
+  say "line work changed" rather than quoting the words, and small text edits
+  may be missed or show up as noise. Run OCR first if you need the wording.
+- **A sheet redrawn from scratch** has no sensible alignment and will light up
+  everywhere. That is the right answer, but it isn't a useful one.
+- **Shaded or hatched areas** that re-render slightly differently can produce
+  large change regions. Raise `--tolerance` or `--min-area` if a particular set
+  of drawings is noisy.
+- Changes are found between what the two PDFs *draw*. Anything that renders
+  identically — a changed layer name, metadata, an invisible OCR layer — is
+  reported separately if it appears in the text, and not at all otherwise.
+- `--dpi` is the accuracy dial. At the 200 dpi default a change to a single
+  small digit is usually caught in the image as well as the text; at 150 it may
+  only be caught in the text (it is still reported, marked "text only"). Very
+  large sheets are automatically rastered lower, and say so.
+
+## Development
+
+```bash
+npm test          # 96 checks: alignment, matching, report, CLI, and the awkward cases
+node test/make-fixtures.js    # rebuild the synthetic drawings the tests use
+node test/make-variants.js    # and the scanned / rotated / resized versions
+```
+
+The fixtures are a synthetic base-plate drawing in two revisions, with a changed
+dimension, a changed callout, an added hole, a deleted hole, a deleted note, a
+reworded note, a renumbered note list, an added sheet, and a 0.2% plot-scale
+difference that must *not* be reported.
+
+Layout:
+
+| file | what's in it |
+| --- | --- |
+| `bin/drawdiff.js` | command line |
+| `src/render.js` | pdf.js: page rasterising and text extraction |
+| `src/align.js` | registration — text anchors, ink extent, projection, refinement |
+| `src/raster.js` | morphological diff and change clustering |
+| `src/text.js` | line assembly, matching, word diff, classification |
+| `src/pair.js` | which sheet corresponds to which |
+| `src/compare.js` | the pipeline |
+| `src/images.js` | page views and before/after crops |
+| `src/report.js` | the HTML viewer |
+| `src/annotate.js` | the marked-up PDF |
+
+MIT.
