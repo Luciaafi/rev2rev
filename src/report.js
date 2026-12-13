@@ -96,6 +96,7 @@ input[type=search]{
 del{color:var(--removed);text-decoration:line-through;text-decoration-thickness:1px}
 ins{color:var(--added);text-decoration:none;background:rgba(46,160,90,.14)}
 .crops{display:none;gap:8px;margin-top:8px}
+.crops.stack{flex-direction:column}
 .item.on .crops{display:flex}
 .crop{flex:1;min-width:0}
 .crop figcaption{font-size:10.5px;color:var(--muted);margin:0 0 3px}
@@ -362,7 +363,7 @@ function renderList() {
         })
         .join("");
       const crops = r.crops && (r.crops.before || r.crops.after)
-        ? '<div class="crops">' +
+        ? '<div class="crops' + (r.crops.wide ? ' stack' : '') + '">' +
           (r.crops.before ? '<figure class="crop"><figcaption>before</figcaption><img loading="lazy" src="' + esc(r.crops.before) + '"></figure>' : "") +
           (r.crops.after ? '<figure class="crop"><figcaption>after</figcaption><img loading="lazy" src="' + esc(r.crops.after) + '"></figure>' : "") +
           "</div>"

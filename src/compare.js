@@ -542,6 +542,7 @@ async function compareSheet({ pairing, oldDoc, newDoc, oldScan, newScan, opts, a
           dpi: dpiUsed,
         });
         r.crops = {
+          wide: c.wide,
           before: c.before ? await assets.put(`${key}-r${r.n}-before.jpg`, c.before) : null,
           after: c.after ? await assets.put(`${key}-r${r.n}-after.jpg`, c.after) : null,
         };

@@ -175,9 +175,12 @@ export function regionCrops({ oldGray, newGray, w, h, region, dpi = 200, minMm =
   };
   const before = oldGray ? cropCanvas(oldGray, w, h, box, maxW, "#dc2626") : null;
   const after = cropCanvas(newGray, w, h, box, maxW, "#16a34a");
+  const ref = before || after;
   return {
     before: before ? jpeg(before, quality) : null,
     after: after ? jpeg(after, quality) : null,
-    width: before ? before.width : after ? after.width : 0,
+    width: ref ? ref.width : 0,
+    // a long thin crop is unreadable in two columns of a sidebar
+    wide: ref ? ref.width / ref.height > 2.2 : false,
   };
 }

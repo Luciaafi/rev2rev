@@ -34,6 +34,10 @@ npm link          # optional: puts `drawdiff` on your PATH
 drawdiff rev-A.pdf rev-B.pdf --open
 ```
 
+On Windows, someone who would rather not open a terminal can select both
+revisions and drag them onto **Compare drawings (drag 2 PDFs here).cmd**. It
+treats the older file as the previous revision, says so, and opens the report.
+
 That writes a folder next to you containing `index.html` — open it in any
 browser. Old revision first, new revision second.
 
@@ -145,6 +149,7 @@ Layout:
 | file | what's in it |
 | --- | --- |
 | `bin/drawdiff.js` | command line |
+| `tools/drop.js` | the drag-and-drop launcher |
 | `src/render.js` | pdf.js: page rasterising and text extraction |
 | `src/align.js` | registration — text anchors, ink extent, projection, refinement |
 | `src/raster.js` | morphological diff and change clustering |
