@@ -1,0 +1,58 @@
+# Build rev2rev.com from source and publish it to GitHub Pages.
+#
+# Nothing built is committed: site/ is assembled here from src/, web/ and the
+# worked example's fixtures, so what is served always matches the source.
+name: Site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits rather than cancelling, so a
+# half-finished upload is never what ends up live.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The example drawings are generated, not committed.
+      - run: npm run fixtures
+      - run: npm test
+      - run: npm run build:site
+      # Fail loudly rather than serve a page that reaches out to Google Fonts.
+      - name: Check the site asks for nothing off-origin
+        run: |
+          if grep -rIl "https://fonts\.\|googleapis\|gstatic" site/ ; then
+            echo "::error::the built site still references a third party"
+            exit 1
+          fi
+          test -f site/CNAME
+          test -d site/fonts
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

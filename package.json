@@ -4,7 +4,10 @@
   "description": "Local revision comparison for engineering drawings (PDF)",
   "scripts": {
     "test": "node test/run-tests.js",
-    "fixtures": "node test/make-fixtures.js && node test/make-variants.js"
+    "fixtures": "node test/make-fixtures.js && node test/make-variants.js",
+    "build:web": "node tools/build-web.js",
+    "build:site": "node tools/build-web.js && node tools/build-site.js",
+    "build:desktop": "node tools/build-web.js && node tools/build-desktop.js"
   },
   "keywords": [
     "pdf",
@@ -34,5 +37,9 @@
     "bin",
     "src",
     "README.md"
-  ]
+  ],
+  "devDependencies": {
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/manrope": "^5.2.5"
+  }
 }
