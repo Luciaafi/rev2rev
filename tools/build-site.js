@@ -41,6 +41,9 @@ const domain = args.includes("--no-domain") ? null : flag("--domain", "rev2rev.c
 // Where "Buy" goes. Until there is a checkout, the button says so rather than
 // pretending: a dead link that looks live is worse than an honest one.
 const buy = flag("--buy", process.env.REV2REV_CHECKOUT_URL || "");
+// Where someone asks about volume licences or privacy. An email address, or a
+// URL. Until one is set the pages say so rather than inventing a route.
+const contact = flag("--contact", process.env.REV2REV_CONTACT || "");
 
 if (!fs.existsSync(path.join(web, "index.html")) || !fs.existsSync(path.join(web, "engine"))) {
   throw new Error("web/ is not built — run node tools/build-web.js first");
@@ -147,6 +150,15 @@ const BUY = buy
   ? { buyhref: buy, buylabel: "Buy the desktop app", buyclass: "" }
   : { buyhref: "#", buylabel: "Checkout opening shortly", buyclass: " off" };
 
+/** A whole sentence, because what it can say depends on whether there is one. */
+const link = /^https?:/i.test(contact) ? contact : "mailto:" + contact;
+const CONTACT = {
+  contactsentence: contact
+    ? `Email <a href="${link}">${contact.replace(/^mailto:/, "")}</a>.`
+    : "A contact address is being set up and will appear here shortly.",
+  contactfoot: contact ? `<a href="${link}">Contact</a>` : "",
+};
+
 function fill(text, vars) {
   return text.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
@@ -177,8 +189,9 @@ function page({ out, body, title, description, depth = 0, app = false }) {
     scripts: app
       ? `<script type="module" src="${up}app.js"></script>`
       : `<script type="module" src="${up}site.js"></script>`,
-    content: fill(body, { app: appMain.replace("<main>", '<span id="try"></span>\n<main id="main">'), root: up, ...BUY }),
+    content: fill(body, { app: appMain.replace("<main>", '<span id="try"></span>\n<main id="main">'), root: up, ...BUY, ...CONTACT }),
     ...BUY,
+    ...CONTACT,
   };
   write(out, fill(layout, vars));
 }
@@ -274,6 +287,6 @@ const mb = (bytes / 1024 / 1024).toFixed(2);
 process.stdout.write(
   `site/ built: ${files} files, ${mb} MB, 4 pages + 404` +
     `, ${kept.length ? "fonts carried with it" : "system fonts"}` +
-    `, checkout ${buy ? "live" : "not set"}` +
+    `, checkout ${buy ? "live" : "not set"}, contact ${contact ? "set" : "not set"}` +
     `${domain ? `, for ${domain}` : ""}\n`,
 );
