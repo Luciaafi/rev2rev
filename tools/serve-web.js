@@ -1,6 +1,7 @@
 /**
- * Serve web/ for local testing. node tools/serve-web.js [port]
+ * Serve web/ for local testing. node tools/serve-web.js [port] [folder]
  * Module workers and ES modules need http, not file://.
+ * The folder defaults to web/; pass site/ to test what a host would serve.
  */
 
 import http from "http";
@@ -9,8 +10,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dir = path.join(here, "..", "web");
 const port = Number(process.argv[2] || 8777);
+const dir = path.join(here, "..", process.argv[3] || "web");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",

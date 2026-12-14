@@ -15,3 +15,6 @@ desktop/renderer/
 desktop/example/
 desktop/dist/
 desktop/node_modules/
+
+# the public site: assembled by tools/build-site.js
+site/
