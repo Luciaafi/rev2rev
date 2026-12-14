@@ -66,6 +66,18 @@ it behind any web server, or on a USB stick. The drawings are read in the
 browser, in a worker, and never sent anywhere — the page has no server to send
 them to. It cannot write files, so it offers the change table as a copy instead.
 
+The public copy is at **[rev2rev.com](https://rev2rev.com)**, built by
+`npm run build:site` and deployed from `main` by `.github/workflows/pages.yml`.
+That build differs from `web/` in two ways, both about the promise the page
+makes: the two interface fonts travel with the site rather than coming from
+Google, and a Content-Security-Policy with no origin in `connect-src` means the
+browser itself refuses to let the page reach the network.
+
+```bash
+npm run build:site
+node tools/serve-web.js 8778 site
+```
+
 ## Use
 
 ```bash
