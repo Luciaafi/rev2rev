@@ -1,0 +1,236 @@
+{{app}}
+
+<div id="site-sections">
+
+  <section class="hero-trust">
+    <ul>
+      <li><span class="dot"></span><b>Runs in your browser.</b></li>
+      <li><span class="dot"></span><b>Nothing is uploaded</b> &mdash; there is no server to upload to.</li>
+      <li><span class="dot"></span><b>Free,</b> and the source is public.</li>
+    </ul>
+  </section>
+
+  <section class="band surface" id="how">
+    <div class="in">
+      <div class="head">
+        <div class="eyebrow">How it works</div>
+        <h2>Three things that make the list worth reading</h2>
+        <p>Most compare tools subtract one image from another and hand you a red
+          mess. Rev2Rev does the work a checker would do before they start.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <h3>It lines the sheets up first</h3>
+          <p>A re-plot that shifts the drawing a millimetre, or prints it at a
+            different scale, or lands on A4 instead of A3, is measured and
+            corrected before anything is compared. A nudged sheet does not come
+            back as a thousand changes.</p>
+        </div>
+        <div class="step">
+          <h3>It reads the drawing, not the pixels</h3>
+          <p>Dimensions, tolerances, notes and the revision table come out as
+            text. A change is reported as <b>&ldquo;4 x &Oslash; 24&rdquo; &rarr; &ldquo;4 x &Oslash; 26&rdquo;</b>,
+            which you can check, rather than as a smudge you have to squint at.</p>
+        </div>
+        <div class="step">
+          <h3>It hands you a numbered list</h3>
+          <p>Every change has a before and after crop, a position in millimetres
+            on the sheet, and a numbered box drawn on the drawing itself &mdash; so
+            you can work down the list and tick it off.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="catches">
+    <div class="in">
+      <div class="head">
+        <div class="eyebrow">What it catches</div>
+        <h2>The things that get missed at four o&rsquo;clock on a Friday</h2>
+      </div>
+      <div class="grid">
+        <div class="cell">
+          <span class="mark"></span>
+          <h3>Dimensions and tolerances</h3>
+          <p>1200 &rarr; 1250. &Oslash; 12 H7 &rarr; &Oslash; 12 H8. &plusmn; 0.05 &rarr; &plusmn; 0.02.
+            Including the control frames sitting beside them.</p>
+        </div>
+        <div class="cell">
+          <span class="mark"></span>
+          <h3>Notes and callouts</h3>
+          <p>A welding note deleted, a material spec reworded, a label that moved
+            to the other side of the view. Word-level, so you see which words changed.</p>
+        </div>
+        <div class="cell">
+          <span class="mark"></span>
+          <h3>Line work and geometry</h3>
+          <p>A hole that appeared, an edge that moved, a view that grew. Reported
+            with its size and position, not just highlighted.</p>
+        </div>
+        <div class="cell">
+          <span class="mark"></span>
+          <h3>Revision table and title block</h3>
+          <p>The new rev row, the date, the drawn-by. Recognised as the routine
+            paperwork it is and set aside, so it does not bury the real changes.</p>
+        </div>
+        <div class="cell">
+          <span class="mark"></span>
+          <h3>Sheets added or dropped</h3>
+          <p>Sheets are paired by drawing number, not page order, so a sheet
+            inserted at rev B does not throw the whole comparison out.</p>
+        </div>
+        <div class="cell">
+          <span class="mark"></span>
+          <h3>Changes nobody asked for</h3>
+          <p>Paste the ECO or ECN and every difference is matched against it. You
+            get what was requested and done, what was requested and missed, and
+            what changed that nobody authorised.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in two">
+      <div>
+        <div class="eyebrow">Why not a pixel diff</div>
+        <h2>A re-plot should not look like a redesign</h2>
+        <p>Tools that compare two PDFs as images are at the mercy of the plotter.
+          Shift a sheet a millimetre, print it at 99.8%, rotate it on issue, and
+          every single line on the drawing lights up. The checker then does the
+          job by hand anyway, because the tool cried wolf.</p>
+        <p>Rev2Rev registers the two sheets first &mdash; it works out the scale,
+          the offset and the rotation between them and corrects for it &mdash; and
+          only then asks what is different. On a sheet printed at a different
+          scale and nudged by a millimetre and a half, it still reports the
+          thirteen real changes and nothing else.</p>
+      </div>
+      <div class="sample"><b>~ NE-2043-001</b>  13 changes (5 revision, 4 dimension, 2 geometry, 2 note)
+     4. "4 x &Oslash; <span class="was">24</span>" &rarr; "4 x &Oslash; <span class="is">26</span>"
+     5. <span class="is">added</span> "&Oslash; 20 THRU"
+     8. <span class="was">removed</span> "3. WELDS TO BE 6mm FILLET ALL ROUND
+        TO BS EN ISO 5817 LEVEL C."
+    11. "<span class="was">1200</span>" &rarr; "<span class="is">1250</span>"</div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in two">
+      <div class="note-card">
+        <h3>Two ways to prove it to yourself</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>Open your browser&rsquo;s developer tools, go to the network tab,
+            and compare two drawings. Nothing appears.</li>
+          <li>Load this page, turn the wifi off, and compare two drawings
+            anyway. It still works.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="eyebrow">Privacy</div>
+        <h2>Restricted drawings never leave the machine</h2>
+        <p>This page has no server to send a drawing to. The comparison runs in
+          your browser, in a worker, on your own processor.</p>
+        <p>You do not have to take that on trust. The page carries a
+          Content-Security-Policy with no origin in <code>connect-src</code>,
+          which means the browser itself refuses to let it make a network
+          request. Open your developer tools, run a comparison, and watch the
+          network tab stay empty. Or turn the wifi off and use it anyway.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in">
+      <div class="head">
+        <div class="eyebrow">Desktop app</div>
+        <h2>When you need the result as a file</h2>
+        <p>The browser version cannot write to your disk, so it offers the change
+          table as a copy. The desktop app can, and that is mostly what you are
+          paying for.</p>
+      </div>
+      <div class="two">
+        <ul class="ticks">
+          <li>Saves the whole comparison as one HTML file, every crop embedded, that you can send to anyone</li>
+          <li>Saves the new drawing as a PDF with each change boxed and numbered</li>
+          <li>Saves the was/is table as CSV for a checking sheet</li>
+          <li>One installer &mdash; no Node, no terminal</li>
+          <li>Drag two PDFs onto the app and it works out which is older</li>
+          <li>Refuses to touch the network at all, for air-gapped and restricted sites</li>
+        </ul>
+        <div>
+          <p class="lead">&pound;49 once, per seat. No subscription.</p>
+          <p class="lead" style="font-size:14.5px">The source is MIT-licensed and
+            public, so you can also build it yourself for nothing. The licence
+            buys the finished installer and someone to ask.</p>
+          <div class="actions" style="justify-content:flex-start">
+            <a class="btn primary" href="{{root}}pricing/">See pricing</a>
+            <a class="btn ghost" href="{{root}}desktop/">What it adds</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Questions</div>
+        <h2>Before you hand it a drawing</h2>
+      </div>
+      <div class="qa">
+        <details>
+          <summary>Does it work on scanned drawings?</summary>
+          <p class="ans">Yes, with one caveat it tells you about. A scan has no
+            text layer, so the sheets are lined up on their ink rather than on
+            text anchors, and changes are reported as regions of the drawing
+            rather than as &ldquo;this word became that word&rdquo;. The comparison
+            still works; the list is just less talkative. Every sheet that was
+            handled this way is flagged in the result.</p>
+        </details>
+        <details>
+          <summary>What if the new revision is rotated or a different paper size?</summary>
+          <p class="ans">Both are handled. Rotation is detected in quarter turns,
+            and scale is measured and corrected &mdash; an A3 drawing re-issued on A4
+            compares cleanly against its A3 predecessor.</p>
+        </details>
+        <details>
+          <summary>How large a drawing can it take?</summary>
+          <p class="ans">A dense A0 sheet &mdash; 9362 &times; 6622 pixels, about 62
+            megapixels &mdash; takes a little over seven seconds. Most A3 and A1
+            sheets are done in one or two.</p>
+        </details>
+        <details>
+          <summary>Is my drawing uploaded anywhere?</summary>
+          <p class="ans">No. There is no server behind this page, and the browser
+            is instructed to refuse any network request the page might make. The
+            desktop app blocks network requests outright.</p>
+        </details>
+        <details>
+          <summary>Can I use it with no internet connection?</summary>
+          <p class="ans">Yes. Load the page once and it keeps working offline, or
+            copy the folder onto a USB stick and open it from there. The desktop
+            app never needs a connection at all.</p>
+        </details>
+        <details>
+          <summary>What does it cost?</summary>
+          <p class="ans">The browser version is free and always will be. The
+            desktop app is &pound;49 once, per seat. Building the desktop app
+            yourself from the public source is free.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in closer">
+      <h2>Try it on a drawing you already know</h2>
+      <p>Pick a revision pair where you know what changed, and see whether the
+        list matches. That is the only test that counts.</p>
+      <div class="actions">
+        <a class="btn primary" href="#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}pricing/">Pricing</a>
+      </div>
+    </div>
+  </section>
+
+</div>

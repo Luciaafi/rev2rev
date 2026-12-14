@@ -1,0 +1,126 @@
+<main id="main">
+  <section class="band flush">
+    <div class="in">
+      <div class="head">
+        <div class="eyebrow">Pricing</div>
+        <h2>Free in the browser. &pound;49 for the app that writes files.</h2>
+        <p>Both run the same comparison engine and find the same changes. The
+          difference is what happens to the result afterwards.</p>
+      </div>
+
+      <div class="plans">
+        <div class="plan">
+          <div class="kind">Browser</div>
+          <p class="who">For anyone checking a revision now and then</p>
+          <div class="cost"><span class="amount">Free</span></div>
+          <p class="terms">No account, no sign-up, no limit on how often.</p>
+          <a class="btn ghost" href="{{root}}#try">Use it now</a>
+          <ul class="ticks">
+            <li>Every check: dimensions, notes, geometry, revision table</li>
+            <li>Before and after crop for every change</li>
+            <li>Change-order check against a pasted ECO or ECN</li>
+            <li>Overlay, swipe and side-by-side views</li>
+            <li>Copy the was/is table to the clipboard</li>
+            <li>Nothing uploaded, enforced by the browser</li>
+            <li class="no">Cannot save files &mdash; the page has no access to your disk</li>
+            <li class="no">Nothing is kept when you close the tab</li>
+          </ul>
+        </div>
+
+        <div class="plan pick">
+          <div class="tag-row">
+            <div class="kind">Desktop</div>
+            <span class="badge">For checkers</span>
+          </div>
+          <p class="who">For anyone who has to hand the result to someone else</p>
+          <div class="cost"><span class="amount">&pound;49</span><span class="per">once, per seat</span></div>
+          <p class="terms">One payment. No subscription, no renewal, no licence server.</p>
+          <a class="btn primary{{buyclass}}" href="{{buyhref}}">{{buylabel}}</a>
+          <ul class="ticks">
+            <li>Everything in the browser version</li>
+            <li>Saves the comparison as one HTML file with every crop embedded</li>
+            <li>Saves the new drawing as a PDF with changes boxed and numbered</li>
+            <li>Saves the was/is table as CSV for a checking sheet</li>
+            <li>One installer &mdash; no Node, no terminal</li>
+            <li>Drag two PDFs onto it and it works out which is older</li>
+            <li>Blocks the network outright, for air-gapped and restricted sites</li>
+            <li>Email support, and help fitting the checks to your drawing standards</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="note-card">
+        <h3>Or build it yourself, for nothing</h3>
+        <p>Rev2Rev is MIT-licensed and the whole source is
+          <a href="https://github.com/Luciaafi/rev2rev">on GitHub</a>, desktop app
+          included. If you are happy with <code>npm install</code> and a build
+          step, you can have the same application without paying anyone. The
+          &pound;49 buys the finished installer, the time you would have spent,
+          and someone to email when a drawing does something strange.</p>
+      </div>
+
+      <div class="note-card">
+        <h3>More than a few seats</h3>
+        <p>Site and volume licences are available, as is help getting it into an
+          existing checking process. Get in touch through
+          <a href="https://github.com/Luciaafi/rev2rev/issues">the project on GitHub</a>
+          and say roughly how many people and what you draw.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Questions</div>
+        <h2>About paying</h2>
+      </div>
+      <div class="qa">
+        <details>
+          <summary>Is the browser version limited or a trial?</summary>
+          <p class="ans">No. It runs the same engine and finds the same changes,
+            with no cap on how many drawings or how often. The only thing it
+            cannot do is write a file to your disk, because a web page is not
+            allowed to. That is a browser rule, not a sales tactic.</p>
+        </details>
+        <details>
+          <summary>What does &ldquo;per seat&rdquo; mean?</summary>
+          <p class="ans">One licence per person who uses it. Install it on as
+            many of your own machines as you like &mdash; desk, laptop, site
+            machine. It does not phone home to count them.</p>
+        </details>
+        <details>
+          <summary>Do I have to pay again for updates?</summary>
+          <p class="ans">No. There is no subscription and no renewal date.</p>
+        </details>
+        <details>
+          <summary>Which platforms?</summary>
+          <p class="ans">The installer is Windows today. The application is
+            Electron and the engine is plain Node, so macOS and Linux builds are
+            possible &mdash; say so if you need one and it moves up the list. In the
+            meantime the browser version works everywhere, and the command line
+            tool runs anywhere Node 20 does.</p>
+        </details>
+        <details>
+          <summary>Can I try the desktop app before buying?</summary>
+          <p class="ans">Use the browser version for as long as you like &mdash; it
+            is the same comparison, so you will know whether the results are
+            worth anything to you before you spend a penny. If you want the
+            desktop build specifically, you can build it from source for free.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in closer">
+      <h2>Check the results first</h2>
+      <p>Run a revision pair you already know through the free version. Buy the
+        desktop app only if the list is right.</p>
+      <div class="actions">
+        <a class="btn primary" href="{{root}}#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}desktop/">What the desktop app adds</a>
+      </div>
+    </div>
+  </section>
+</main>

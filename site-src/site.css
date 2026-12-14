@@ -1,0 +1,218 @@
+/* The website around the tool.
+ *
+ * The palette, the type and the flat manner all come from the app's own
+ * stylesheet, which build-site.js puts in front of this one: there is one set
+ * of tokens, so the marketing pages and the tool cannot drift apart. What is
+ * here is only what a scrolling site needs and an application shell does not.
+ */
+
+/* The app's stylesheet makes the document a full-height flex column, which is
+   right for a tool filling the window and wrong for a page you scroll. The
+   site is a normal document until the tool actually starts, at which point
+   the app view takes the window back (see .app-on at the end). */
+html, body { height: auto; }
+body { display: block; }
+/* The app's buttons are <button>; the site's are links to other pages, and a
+   link carries an underline the button shape does not want. */
+a.btn { text-decoration: none; }
+
+:root {
+  --container: 1120px;
+  --narrow: 760px;
+  --section-y: clamp(56px, 8vw, 96px);
+}
+
+.skip {
+  position: absolute; left: -9999px; top: 0; z-index: 10;
+  background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 0 0 8px 0;
+}
+.skip:focus { left: 0; }
+
+/* ---- navigation ----------------------------------------------------------- */
+.nav {
+  display: flex; align-items: center; gap: 10px 28px;
+  padding: 14px clamp(16px, 4vw, 40px);
+  border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 5; background: var(--paper);
+}
+.brand {
+  font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: -.03em;
+  color: var(--ink); text-decoration: none;
+}
+.brand span { color: var(--accent); }
+.nav-links { display: flex; gap: 22px; margin-left: 8px; }
+.nav-links a, .nav-plain {
+  color: var(--muted); text-decoration: none; font-size: 14.5px;
+}
+.nav-links a:hover, .nav-plain:hover { color: var(--ink); }
+.nav-links a[aria-current], .nav-plain[aria-current] { color: var(--ink); font-weight: 600; }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+
+/* ---- the page body -------------------------------------------------------- */
+.band { padding: var(--section-y) clamp(16px, 4vw, 40px); border-top: 1px solid var(--line); }
+.band.surface { background: var(--surface); }
+.band.flush { border-top: 0; }
+.in { max-width: var(--container); margin: 0 auto; }
+.in.narrow { max-width: var(--narrow); }
+.band h2 { font-size: clamp(25px, 3.2vw, 34px); }
+.band h3 { font-size: 17px; }
+.head { max-width: 62ch; margin-bottom: 44px; }
+.head p { color: var(--muted); font-size: 16.5px; margin: 14px 0 0; }
+.lead { color: var(--muted); font-size: 16.5px; }
+
+/* The three-dot brand marker, as on the tool's own eyebrow. */
+.eyebrow {
+  display: inline-flex; align-items: center; font-size: 12px; font-weight: 700;
+  letter-spacing: 1.6px; text-transform: uppercase; color: var(--accent); margin-bottom: 14px;
+}
+.eyebrow::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--brand);
+  box-shadow: 9px 0 0 var(--sky), 18px 0 0 var(--accent); margin-right: 32px;
+}
+
+/* ---- the hero, which is the tool ------------------------------------------ */
+/* #setup is the app's own start view. On the site it is the hero: the first
+   thing on the page is the thing that does the work. */
+/* The hero shares the page's gutter and container so its left edge lines up
+   with every section below it; the form inside stays a readable width. */
+#setup { padding: clamp(44px, 6vw, 76px) clamp(16px, 4vw, 40px) clamp(32px, 5vw, 56px); }
+#setup .setup-inner { max-width: var(--container); }
+#setup .setup-inner > * { max-width: 820px; }
+.hero-trust { border-top: 0; padding: 0 clamp(16px, 4vw, 40px) var(--section-y); }
+.hero-trust ul {
+  max-width: var(--container); margin: 0 auto; padding: 0; list-style: none;
+  display: flex; flex-wrap: wrap; gap: 10px 32px; justify-content: flex-start;
+  border-top: 1px solid var(--line); padding-top: 18px;
+}
+.hero-trust li { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--muted); }
+.hero-trust b { color: var(--ink); font-weight: 600; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--add); flex: none; }
+
+/* ---- steps and grids ------------------------------------------------------ */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; counter-reset: step; }
+.step { border-top: 2px solid var(--ink); padding-top: 18px; }
+.step::before {
+  counter-increment: step; content: counter(step);
+  font-family: var(--display); font-weight: 800; font-size: 13px; color: var(--accent);
+  display: block; margin-bottom: 8px;
+}
+.step h3 { margin-bottom: 8px; }
+.step p { color: var(--muted); font-size: 15px; margin: 0; }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.cell { background: var(--paper); padding: 26px 24px; }
+.band.surface .cell { background: var(--surface); }
+.cell h3 { margin-bottom: 8px; }
+.cell p { color: var(--muted); font-size: 14.5px; margin: 0; }
+.cell .mark { display: block; width: 22px; height: 2px; background: var(--brand); margin-bottom: 14px; }
+
+/* ---- the sample output ---------------------------------------------------- */
+.sample {
+  background: var(--ink); color: #e7e8ee; border-radius: var(--r-card);
+  padding: 24px 26px; overflow-x: auto; font-size: 13.5px; line-height: 1.7;
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  white-space: pre-wrap;
+}
+.sample b { color: #fff; font-weight: 600; }
+.sample .was { color: #ff9b96; }
+.sample .is { color: #7fe0a6; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+.two p { color: var(--muted); }
+
+/* ---- lists ---------------------------------------------------------------- */
+.ticks { list-style: none; padding: 0; margin: 0; }
+.ticks li { position: relative; padding: 0 0 12px 30px; font-size: 15px; }
+.ticks li::before {
+  content: ""; position: absolute; left: 0; top: 7px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--brand);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.6L12 5.6' fill='none' stroke='%232b2e3e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.ticks li.no::before {
+  background: var(--line);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 8h6' fill='none' stroke='%236b6f80' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.ticks li.no { color: var(--muted); }
+
+/* ---- pricing -------------------------------------------------------------- */
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.plan { border: 1px solid var(--line); border-radius: var(--r-card); padding: 32px; background: var(--paper); }
+.plan.pick { border-color: var(--ink); }
+.plan .kind { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--ink); }
+.plan .who { color: var(--muted); font-size: 14px; margin: 6px 0 22px; }
+.plan .cost { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.plan .amount { font-family: var(--display); font-weight: 800; font-size: 42px; color: var(--ink); letter-spacing: -.03em; }
+.plan .per { color: var(--muted); font-size: 14px; }
+.plan .terms { color: var(--muted); font-size: 13.5px; margin: 0 0 24px; }
+.plan .btn { width: 100%; margin-bottom: 24px; }
+.plan .btn.off { background: transparent; color: var(--muted); border-color: var(--line); cursor: default; pointer-events: none; }
+.tag-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.badge {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink); background: var(--brand); border-radius: 100px; padding: 3px 10px;
+}
+.note-card { border: 1px solid var(--line); border-radius: var(--r-card); padding: 26px 28px; margin-top: 24px; }
+.note-card h3 { margin-bottom: 8px; }
+.note-card p { color: var(--muted); font-size: 15px; margin: 0; }
+
+/* ---- questions ------------------------------------------------------------ */
+.qa { border-top: 1px solid var(--line); }
+.qa details { border-bottom: 1px solid var(--line); }
+.qa summary {
+  cursor: pointer; list-style: none; padding: 18px 40px 18px 0; position: relative;
+  font-family: var(--display); font-weight: 700; color: var(--ink); font-size: 16px;
+}
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary::after {
+  content: "+"; position: absolute; right: 8px; top: 16px; font-size: 20px; color: var(--muted); font-weight: 400;
+}
+.qa details[open] summary::after { content: "\2212"; }
+.qa .ans { color: var(--muted); font-size: 15px; margin: 0 0 20px; max-width: 72ch; }
+
+/* ---- closing call --------------------------------------------------------- */
+.closer { text-align: center; }
+.closer h2 { margin-bottom: 14px; }
+.closer p { color: var(--muted); max-width: 52ch; margin: 0 auto 28px; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* ---- footer --------------------------------------------------------------- */
+.foot { border-top: 1px solid var(--line); padding: 56px clamp(16px, 4vw, 40px) 0; }
+.foot-in { max-width: var(--container); margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 40px; }
+.foot-brand p { color: var(--muted); font-size: 14px; max-width: 42ch; margin: 12px 0 0; }
+.foot-col h3 { font-size: 12px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.foot-col a { display: block; color: var(--text); text-decoration: none; font-size: 14.5px; padding: 4px 0; }
+.foot-col a:hover { color: var(--accent); }
+.foot-end {
+  max-width: var(--container); margin: 48px auto 0; padding: 20px 0 28px;
+  border-top: 1px solid var(--line); display: flex; gap: 16px; flex-wrap: wrap;
+  justify-content: space-between; color: var(--muted); font-size: 13px;
+}
+
+/* ---- prose pages ---------------------------------------------------------- */
+.prose h2 { margin: 40px 0 12px; font-size: 22px; }
+.prose p, .prose li { color: var(--text); font-size: 16px; }
+.prose p { margin: 0 0 16px; max-width: 72ch; }
+.prose ul { padding-left: 22px; }
+.prose li { margin-bottom: 8px; }
+.prose code {
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace; font-size: 13.5px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px;
+}
+
+/* ---- when the tool takes over --------------------------------------------- */
+/* A comparison is running or on screen: the marketing page gets out of the way
+   and the app gets the window, exactly as it has it on its own. */
+body.app-on { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+body.app-on .nav { position: static; flex: none; }
+body.app-on #site-sections, body.app-on .foot { display: none; }
+body.app-on main { flex: 1 1 auto; min-height: 0; }
+
+@media (max-width: 900px) {
+  .steps, .grid, .plans, .two { grid-template-columns: 1fr; }
+  .two { gap: 28px; }
+  .foot-in { grid-template-columns: 1fr 1fr; }
+  .nav-links { display: none; }
+}
+@media (max-width: 560px) {
+  .foot-in { grid-template-columns: 1fr; }
+  .nav-plain { display: none; }
+}

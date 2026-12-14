@@ -43,6 +43,14 @@ jobs:
           fi
           test -f site/CNAME
           test -d site/fonts
+          for p in index.html pricing/index.html desktop/index.html privacy/index.html 404.html; do
+            test -f "site/$p" || { echo "::error::site/$p was not built"; exit 1; }
+          done
+          # An unreplaced {{slot}} means a page shipped half-built.
+          if grep -rIo "{{[a-z]*}}" site/ ; then
+            echo "::error::a template slot was left unfilled"
+            exit 1
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

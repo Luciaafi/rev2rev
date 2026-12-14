@@ -100,6 +100,10 @@ function show(which) {
   $("#setup").hidden = which !== "setup";
   $("#progress").classList.toggle("on", which === "progress");
   $("#results").classList.toggle("on", which === "results");
+  // On the website the tool sits in the hero of a page you scroll. Once a
+  // comparison is running it wants the whole window, so the marketing sections
+  // below it stand down until you come back to the start.
+  document.body.classList.toggle("app-on", which !== "setup");
 }
 
 function plog(line, strong) {
@@ -915,6 +919,10 @@ if ($("#copyCsv"))
   setTimeout(() => (btn.textContent = "Copy table"), 1600);
 };
 
-// Open on the worked example, so the page shows a real comparison rather than
-// an empty shell. "New comparison" clears it.
-loadExample();
+// On its own — as the artifact and as the desktop app — the page opens on the
+// worked example, so it shows a real comparison rather than an empty shell.
+// On the website it opens on the hero instead: a visitor has come to read
+// about the thing before handing it a drawing, and running a comparison at
+// them unasked would bury the page.
+if (document.documentElement.dataset.site === "1") show("setup");
+else loadExample();

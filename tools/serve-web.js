@@ -29,7 +29,10 @@ http
   .createServer((req, res) => {
     const url = decodeURIComponent(req.url.split("?")[0]);
     const rel = url === "/" ? "index.html" : url.replace(/^\/+/, "");
-    const file = path.join(dir, rel);
+    let file = path.join(dir, rel);
+    // A folder means its index.html, the way a static host serves it, so
+    // /pricing/ here is the same page it will be once deployed.
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
     if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404).end("not found");
       return;

@@ -1,31 +1,46 @@
 /**
- * Assemble site/ — the public web version, for a static host.
+ * Assemble site/ — rev2rev.com — from web/ and site-src/.
  *
- * It is web/ with three differences, all of them about the promise the page
- * makes. The Google Fonts stylesheet goes and the two brand faces are carried
- * with the site, so no visitor's browser announces itself to a third party
- * just by opening a drawing checker. A Content-Security-Policy is added that
- * forbids the page to reach the network at all, so "nothing leaves this
- * device" is enforced by the browser rather than promised by the author. And
- * the small files a host expects — robots.txt, 404.html, CNAME — are written.
+ * The site is a handful of pages around the tool, not a second copy of it.
+ * The home page's hero *is* the application: its markup and its stylesheet are
+ * lifted out of web/index.html, the same file the desktop app's window and the
+ * published artifact use, so there is one interface to maintain and the site
+ * cannot drift away from the thing it is selling.
+ *
+ * Three things change on the way out, all of them about the promise the page
+ * makes. The Google Fonts stylesheet goes and the two faces travel with the
+ * site, so no visitor announces themselves to a third party by opening a
+ * drawing checker. A Content-Security-Policy is added that forbids the page to
+ * reach the network at all, so "nothing leaves this device" is enforced by the
+ * browser rather than claimed by the author. And the small files a host
+ * expects are written.
  *
  *   node tools/build-site.js [--domain rev2rev.com] [--no-domain]
+ *                            [--buy <checkout url>]
  *
  * Run tools/build-web.js first; this copies what that produced.
  */
 
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 import { fileURLToPath } from "url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..");
 const web = path.join(root, "web");
+const src = path.join(root, "site-src");
 const site = path.join(root, "site");
 
 const args = process.argv.slice(2);
-const at = args.indexOf("--domain");
-const domain = args.includes("--no-domain") ? null : at >= 0 ? args[at + 1] : "rev2rev.com";
+const flag = (name, fallback) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : fallback;
+};
+const domain = args.includes("--no-domain") ? null : flag("--domain", "rev2rev.com");
+// Where "Buy" goes. Until there is a checkout, the button says so rather than
+// pretending: a dead link that looks live is worse than an honest one.
+const buy = flag("--buy", process.env.REV2REV_CHECKOUT_URL || "");
 
 if (!fs.existsSync(path.join(web, "index.html")) || !fs.existsSync(path.join(web, "engine"))) {
   throw new Error("web/ is not built — run node tools/build-web.js first");
@@ -33,14 +48,22 @@ if (!fs.existsSync(path.join(web, "index.html")) || !fs.existsSync(path.join(web
 
 fs.rmSync(site, { recursive: true, force: true });
 
-/** Everything in web/ except the browser-only sources the build already inlined. */
-const SKIP = new Set(["shim"]);
 let files = 0;
 let bytes = 0;
 
+function write(rel, text) {
+  const to = path.join(site, rel);
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.writeFileSync(to, text);
+  bytes += Buffer.byteLength(text);
+  files++;
+}
+
+/** Everything the tool needs, copied as built. */
+const SKIP = new Set(["shim", "index.html"]);
 function copyTree(from, to) {
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
+    if (from === web && SKIP.has(entry.name)) continue;
     const a = path.join(from, entry.name);
     const b = path.join(to, entry.name);
     if (entry.isDirectory()) {
@@ -56,8 +79,8 @@ function copyTree(from, to) {
 copyTree(web, site);
 
 // --- the two brand faces, carried with the site ------------------------------
-// From the @fontsource packages when they are installed; without them the page
-// falls back to the system sans, which is no disaster, so this is not an error.
+// From the @fontsource packages; without them the site falls back to the
+// system sans, which is no disaster, so a missing package is not an error.
 const WANT = [
   ["@fontsource/inter", ["inter-latin-400-normal.woff2", "inter-latin-500-normal.woff2", "inter-latin-600-normal.woff2"]],
   ["@fontsource/manrope", ["manrope-latin-500-normal.woff2", "manrope-latin-700-normal.woff2", "manrope-latin-800-normal.woff2"]],
@@ -74,23 +97,42 @@ for (const [pkg, names] of WANT) {
     kept.push(name);
   }
 }
-const faces = kept
-  .map((f) => {
-    const family = /^manrope/i.test(f) ? "Manrope" : "Inter";
-    const weight = (f.match(/-(\d{3})-/) || [, "400"])[1];
-    return `@font-face{font-family:"${family}";src:url("fonts/${f}") format("woff2");font-weight:${weight};font-style:normal;font-display:swap;}`;
-  })
-  .join("\n");
+/** The @font-face rules, with the url relative to the page that uses them. */
+function faceRules(prefix) {
+  return kept
+    .map((f) => {
+      const family = /^manrope/i.test(f) ? "Manrope" : "Inter";
+      const weight = (f.match(/-(\d{3})-/) || [, "400"])[1];
+      return `@font-face{font-family:"${family}";src:url("${prefix}fonts/${f}") format("woff2");font-weight:${weight};font-style:normal;font-display:swap;}`;
+    })
+    .join("\n");
+}
 
-// --- the page ----------------------------------------------------------------
+// --- the application, taken apart --------------------------------------------
+const appHtml = fs.readFileSync(path.join(web, "index.html"), "utf8");
+const appCss = (appHtml.match(/<style>([\s\S]*?)<\/style>/) || [, ""])[1];
+const appMain = (appHtml.match(/<main>[\s\S]*?<\/main>/) || [, ""])[0];
+if (!appCss.trim() || !appMain) throw new Error("could not find the app's <style> or <main> in web/index.html");
+
+const siteCss = fs.readFileSync(path.join(src, "site.css"), "utf8");
+const layout = fs.readFileSync(path.join(src, "layout.html"), "utf8");
+fs.copyFileSync(path.join(src, "favicon.svg"), path.join(site, "favicon.svg"));
+files++;
+
+// Chosen before the first paint, so a dark-theme visitor never sees a white
+// flash. It has to be inline to beat the stylesheet, so the CSP carries its
+// hash rather than opening the door to inline script generally.
+const BOOT = `try{var t=localStorage.getItem("rev2rev.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+const bootHash = "sha256-" + crypto.createHash("sha256").update(BOOT, "utf8").digest("base64");
+
 // 'wasm-unsafe-eval' is what the image codecs need to be compiled at all; it
 // does not let the page run PDF JavaScript, which pdf.js is configured never
 // to do. connect-src is the line that matters: no origin is listed, so a fetch
-// or an XHR to anywhere, this site included, is refused by the browser. The
-// page only ever reads files the visitor hands it.
+// to anywhere — this site included — is refused by the browser. The page only
+// ever reads files the visitor hands it.
 const CSP =
   "default-src 'none'; " +
-  "script-src 'self' 'wasm-unsafe-eval' blob:; " +
+  `script-src 'self' '${bootHash}' 'wasm-unsafe-eval' blob:; ` +
   "worker-src 'self' blob:; " +
   "style-src 'self' 'unsafe-inline'; " +
   "font-src 'self'; " +
@@ -98,42 +140,110 @@ const CSP =
   "connect-src 'self' blob: data:; " +
   "base-uri 'none'; " +
   "form-action 'none'";
-
-// frame-ancestors is ignored in a <meta> element and only works as a real
-// header, so it is added where the host will send one.
+// frame-ancestors is ignored in a <meta> element; it only works as a header.
 const CSP_HEADER = CSP + "; frame-ancestors 'none'";
 
-let html = fs.readFileSync(path.join(site, "index.html"), "utf8");
-html = html.replace(/\s*<link rel="preconnect"[^>]*>/g, "");
-html = html.replace(
-  /\s*<link href="https:\/\/fonts\.googleapis\.com[^>]*>/,
-  faces ? `\n<style>\n${faces}\n</style>` : "",
-);
-html = html.replace(
-  /<meta name="viewport"[^>]*>/,
-  (m) => `${m}\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`,
-);
-fs.writeFileSync(path.join(site, "index.html"), html);
+const BUY = buy
+  ? { buyhref: buy, buylabel: "Buy the desktop app", buyclass: "" }
+  : { buyhref: "#", buylabel: "Checkout opening shortly", buyclass: " off" };
+
+function fill(text, vars) {
+  return text.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
+}
+
+/**
+ * One page. `depth` is how far it sits below the root, which decides every
+ * relative link and asset path on it.
+ */
+function page({ out, body, title, description, depth = 0, app = false }) {
+  const up = "../".repeat(depth);
+  const vars = {
+    root: up,
+    path: out === "index.html" ? "" : path.dirname(out) + "/",
+    title,
+    description,
+    year: String(new Date().getFullYear()),
+    htmlattr: app ? ' data-app="1"' : "",
+    head:
+      `<meta http-equiv="Content-Security-Policy" content="${CSP}">\n` +
+      `<script>${BOOT}</script>\n` +
+      `<style>\n${faceRules(up)}\n</style>\n` +
+      // Every page gets the app's stylesheet, not just the one carrying the
+      // app: it is where the palette, the type and the buttons are defined.
+      // site.css follows it and overrides what only a tool window wants.
+      `<style>\n${appCss}\n${siteCss}</style>`,
+    // The home page's script is the application; everywhere else only the
+    // theme toggle needs wiring up.
+    scripts: app
+      ? `<script type="module" src="${up}app.js"></script>`
+      : `<script type="module" src="${up}site.js"></script>`,
+    content: fill(body, { app: appMain.replace("<main>", '<span id="try"></span>\n<main id="main">'), root: up, ...BUY }),
+    ...BUY,
+  };
+  write(out, fill(layout, vars));
+}
+
+// Only the pages that are not the application need the toggle on its own.
+fs.copyFileSync(path.join(src, "site.js"), path.join(site, "site.js"));
+files++;
+
+const DESC = {
+  home:
+    "Compare two revisions of an engineering drawing and see every change: dimensions, notes, callouts and line work, each with a before and after crop. Runs in your browser — your drawings are never uploaded.",
+  pricing:
+    "Rev2Rev is free in the browser, for as many drawings as you like. The desktop app, which saves the report, the marked-up PDF and the CSV table, is £49 once per seat.",
+  desktop:
+    "The Rev2Rev desktop app saves the comparison as a single HTML report, a marked-up PDF and a CSV table, runs with no terminal, and never touches the network.",
+  privacy:
+    "Rev2Rev has no server, no account, no analytics and no cookies. Your drawings are read by your own browser and never sent anywhere — enforced by a Content-Security-Policy, not just promised.",
+};
+
+page({
+  out: "index.html",
+  body: fs.readFileSync(path.join(src, "home.html"), "utf8"),
+  title: "Rev2Rev — see what changed between two drawing revisions",
+  description: DESC.home,
+  app: true,
+});
+page({
+  out: "pricing/index.html",
+  body: fs.readFileSync(path.join(src, "pricing.html"), "utf8"),
+  title: "Pricing — Rev2Rev",
+  description: DESC.pricing,
+  depth: 1,
+});
+page({
+  out: "desktop/index.html",
+  body: fs.readFileSync(path.join(src, "desktop.html"), "utf8"),
+  title: "Desktop app — Rev2Rev",
+  description: DESC.desktop,
+  depth: 1,
+});
+page({
+  out: "privacy/index.html",
+  body: fs.readFileSync(path.join(src, "privacy.html"), "utf8"),
+  title: "Privacy — Rev2Rev",
+  description: DESC.privacy,
+  depth: 1,
+});
 
 // --- what a host expects -----------------------------------------------------
-fs.writeFileSync(path.join(site, ".nojekyll"), "");
-fs.writeFileSync(
-  path.join(site, "robots.txt"),
-  `User-agent: *\nAllow: /\n${domain ? `Sitemap: https://${domain}/sitemap.xml\n` : ""}`,
-);
+write(".nojekyll", "");
+write("robots.txt", `User-agent: *\nAllow: /\n${domain ? `\nSitemap: https://${domain}/sitemap.xml\n` : ""}`);
 if (domain) {
-  fs.writeFileSync(path.join(site, "CNAME"), domain + "\n");
-  fs.writeFileSync(
-    path.join(site, "sitemap.xml"),
+  write("CNAME", domain + "\n");
+  const pages = ["", "pricing/", "desktop/", "privacy/"];
+  write(
+    "sitemap.xml",
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      `  <url><loc>https://${domain}/</loc></url>\n` +
+      pages.map((p) => `  <url><loc>https://${domain}/${p}</loc></url>\n`).join("") +
       "</urlset>\n",
   );
 }
 // Netlify and Cloudflare Pages read this; GitHub Pages ignores it harmlessly.
-fs.writeFileSync(
-  path.join(site, "_headers"),
+write(
+  "_headers",
   [
     "/*",
     `  Content-Security-Policy: ${CSP_HEADER}`,
@@ -147,10 +257,23 @@ fs.writeFileSync(
   ].join("\n"),
 );
 // A static host with no rewrite rules still has to answer an unknown path.
-fs.copyFileSync(path.join(site, "index.html"), path.join(site, "404.html"));
+page({
+  out: "404.html",
+  body:
+    '<main id="main"><section class="band flush"><div class="in narrow closer">' +
+    "<h2>That page is not here</h2>" +
+    "<p>The link may be old, or mistyped. The tool itself is on the front page.</p>" +
+    '<div class="actions"><a class="btn primary" href="/">Go to Rev2Rev</a>' +
+    '<a class="btn ghost" href="/pricing/">Pricing</a></div>' +
+    "</div></section></main>",
+  title: "Not found — Rev2Rev",
+  description: "That page is not here.",
+});
 
 const mb = (bytes / 1024 / 1024).toFixed(2);
 process.stdout.write(
-  `site/ built: ${files} files, ${mb} MB, ${kept.length ? "fonts carried with it" : "system fonts"}` +
+  `site/ built: ${files} files, ${mb} MB, 4 pages + 404` +
+    `, ${kept.length ? "fonts carried with it" : "system fonts"}` +
+    `, checkout ${buy ? "live" : "not set"}` +
     `${domain ? `, for ${domain}` : ""}\n`,
 );

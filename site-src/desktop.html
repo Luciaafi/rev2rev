@@ -1,0 +1,108 @@
+<main id="main">
+  <section class="band flush">
+    <div class="in">
+      <div class="head">
+        <div class="eyebrow">Desktop app</div>
+        <h2>The same comparison, with somewhere to put the answer</h2>
+        <p>A checker&rsquo;s result has to go somewhere: into a report, onto a
+          marked-up print, into a checking sheet. A web page cannot write any of
+          those to your disk. This can.</p>
+      </div>
+
+      <div class="two">
+        <ul class="ticks">
+          <li><b>The single-file report.</b> One HTML file with every before and
+            after crop embedded in it. It opens in any browser, on any machine,
+            with no folder of images beside it &mdash; so it survives being emailed.</li>
+          <li><b>The marked-up PDF.</b> The new revision with every change boxed
+            and numbered, matching the numbers in the list. This is the one you
+            print and take into the review.</li>
+          <li><b>The CSV table.</b> Every change as a was/is row, ready to paste
+            into whatever checking sheet you already use.</li>
+        </ul>
+        <ul class="ticks">
+          <li><b>No terminal.</b> One installer, a normal window, native open and
+            save dialogs.</li>
+          <li><b>Drag and drop.</b> Drop two PDFs on it and it takes the older
+            file as the previous revision, tells you it has done so, and compares.</li>
+          <li><b>No network, by construction.</b> The app cancels every outbound
+            request before it is made. Suitable for air-gapped machines and sites
+            where drawings may not leave the building.</li>
+          <li><b>Email support,</b> including help tuning the checks to the way
+            your drawings are laid out.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in">
+      <div class="head">
+        <div class="eyebrow">Two ways to get it</div>
+        <h2>Buy the installer, or build it yourself</h2>
+      </div>
+      <div class="plans">
+        <div class="plan pick">
+          <div class="kind">Buy the installer</div>
+          <p class="who">Ready to run in a couple of minutes</p>
+          <div class="cost"><span class="amount">&pound;49</span><span class="per">once, per seat</span></div>
+          <p class="terms">Windows installer, per-user, no administrator rights needed.</p>
+          <a class="btn primary{{buyclass}}" href="{{buyhref}}">{{buylabel}}</a>
+          <ul class="ticks">
+            <li>Nothing to configure</li>
+            <li>Email support</li>
+            <li>No subscription</li>
+          </ul>
+        </div>
+        <div class="plan">
+          <div class="kind">Build from source</div>
+          <p class="who">If a build step does not scare you</p>
+          <div class="cost"><span class="amount">Free</span></div>
+          <p class="terms">MIT-licensed. The same application, assembled on your machine.</p>
+          <a class="btn ghost" href="https://github.com/Luciaafi/rev2rev#the-desktop-app">Build instructions</a>
+          <ul class="ticks">
+            <li>Needs Node 20 or newer</li>
+            <li>Three commands, a few minutes of downloading</li>
+            <li>Produces the same installer</li>
+            <li class="no">No support included</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in narrow prose">
+      <div class="eyebrow">What you need</div>
+      <h2>System requirements</h2>
+      <ul>
+        <li>Windows 10 or 11, 64-bit. The installer is per-user, so it does not
+          need administrator rights.</li>
+        <li>About 400 MB of disk space once installed.</li>
+        <li>4 GB of memory is comfortable for A3 and A1 sheets. A dense A0 at
+          full detail can reach 1.4 GB while it works, so give it 8 GB if that
+          is your normal paper size.</li>
+        <li>No internet connection, ever &mdash; not to install, not to run.</li>
+      </ul>
+      <h2>Not on Windows?</h2>
+      <p>The browser version does the same comparison on any modern browser, on
+        any operating system, and costs nothing. There is also a command line
+        tool that runs anywhere Node 20 runs and writes the same report, PDF and
+        CSV. If you need a packaged macOS or Linux build, say so &mdash; the
+        application is Electron and the engine is plain Node, so it is a matter
+        of priority rather than difficulty.</p>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in closer">
+      <h2>See the results before you buy anything</h2>
+      <p>The free browser version runs the same engine. If the list it gives you
+        on a revision pair you already know is right, the desktop app will be too.</p>
+      <div class="actions">
+        <a class="btn primary" href="{{root}}#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}pricing/">Pricing</a>
+      </div>
+    </div>
+  </section>
+</main>
