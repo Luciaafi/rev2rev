@@ -191,7 +191,7 @@ const DESC = {
   home:
     "Compare two revisions of an engineering drawing and see every change: dimensions, notes, callouts and line work, each with a before and after crop. Runs in your browser — your drawings are never uploaded.",
   pricing:
-    "Rev2Rev is free in the browser, for as many drawings as you like. The desktop app, which saves the report, the marked-up PDF and the CSV table, is £49 once per seat.",
+    "Rev2Rev is free in the browser, for as many drawings as you like. The desktop app, which saves the report, the marked-up PDF and the CSV table, is €69 once per seat.",
   desktop:
     "The Rev2Rev desktop app saves the comparison as a single HTML report, a marked-up PDF and a CSV table, runs with no terminal, and never touches the network.",
   privacy:
