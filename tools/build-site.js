@@ -312,7 +312,7 @@ const social = (title, description) =>
         `<meta property="og:image" content="https://${domain}/og.png">`,
         '<meta property="og:image:width" content="1200">',
         '<meta property="og:image:height" content="630">',
-        '<meta property="og:image:alt" content="Rev2Rev — see what changed between two drawing revisions">',
+        '<meta property="og:image:alt" content="Rev2Rev: see what changed between two drawing revisions">',
         '<meta name="twitter:card" content="summary_large_image">',
         `<meta name="twitter:title" content="${esc(title)}">`,
         `<meta name="twitter:description" content="${esc(description)}">`,
@@ -568,7 +568,7 @@ const HOME_SCHEMA = domain && {
 page({
   out: "index.html",
   body: fs.readFileSync(path.join(src, "home.html"), "utf8"),
-  title: "Rev2Rev — see what changed between two drawing revisions",
+  title: "Rev2Rev: see what changed between two drawing revisions",
   description: DESC.home,
   app: true,
   schema: HOME_SCHEMA || null,
@@ -577,7 +577,7 @@ page({
 page({
   out: "pricing/index.html",
   body: fs.readFileSync(path.join(src, "pricing.html"), "utf8"),
-  title: "Pricing — Rev2Rev",
+  title: "Pricing · Rev2Rev",
   description: DESC.pricing,
   depth: 1,
   analytics: true,
@@ -585,7 +585,7 @@ page({
 page({
   out: "desktop/index.html",
   body: fs.readFileSync(path.join(src, "desktop.html"), "utf8"),
-  title: "Desktop app — Rev2Rev",
+  title: "Desktop app · Rev2Rev",
   description: DESC.desktop,
   depth: 1,
   analytics: true,
@@ -593,21 +593,21 @@ page({
 page({
   out: "privacy/index.html",
   body: fs.readFileSync(path.join(src, "privacy.html"), "utf8"),
-  title: "Privacy — Rev2Rev",
+  title: "Privacy · Rev2Rev",
   description: DESC.privacy,
   depth: 1,
 });
 page({
   out: "terms/index.html",
   body: fs.readFileSync(path.join(src, "terms.html"), "utf8"),
-  title: "Terms — Rev2Rev",
+  title: "Terms · Rev2Rev",
   description: DESC.terms,
   depth: 1,
 });
 page({
   out: "refunds/index.html",
   body: fs.readFileSync(path.join(src, "refunds.html"), "utf8"),
-  title: "Refund policy — Rev2Rev",
+  title: "Refund policy · Rev2Rev",
   description: DESC.refunds,
   depth: 1,
 });
@@ -683,7 +683,7 @@ page({
     '<div class="actions"><a class="btn primary" href="/">Go to Rev2Rev</a>' +
     '<a class="btn ghost" href="/pricing/">Pricing</a></div>' +
     "</div></section></main>",
-  title: "Not found — Rev2Rev",
+  title: "Not found · Rev2Rev",
   description: "That page is not here.",
 });
 
