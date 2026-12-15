@@ -37,21 +37,40 @@ const flag = (name, fallback) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : fallback;
 };
-const domain = args.includes("--no-domain") ? null : flag("--domain", "rev2rev.com");
+const domain = args.includes("--no-domain")
+  ? null
+  : flag("--domain", "rev2rev.com");
 // Where "Buy" goes. Until there is a checkout, the button says so rather than
 // pretending: a dead link that looks live is worse than an honest one.
+//
+// This must stay a link to Paddle's own hosted checkout, not Paddle.js's
+// overlay. The overlay would put a third-party payment script on the page and
+// need its origins in the Content-Security-Policy, and the privacy page states
+// that the checkout runs on Paddle's domain with no payment script here. Switch
+// to the overlay and that sentence becomes false.
 const buy = flag("--buy", process.env.REV2REV_CHECKOUT_URL || "");
 // Where someone asks about volume licences or privacy. An email address, or a
 // URL. Until one is set the pages say so rather than inventing a route.
 const contact = flag("--contact", process.env.REV2REV_CONTACT || "");
+// Paddle's domain review reads the terms page and expects to find the selling
+// legal entity and a governing law on it. Neither can be invented here, so
+// until they are supplied the page says they are outstanding — which is true,
+// and consistent with a checkout that is not open yet.
+const seller = flag("--seller", process.env.REV2REV_SELLER || "");
+const law = flag("--law", process.env.REV2REV_LAW || "");
 
-if (!fs.existsSync(path.join(web, "index.html")) || !fs.existsSync(path.join(web, "engine"))) {
+if (
+  !fs.existsSync(path.join(web, "index.html")) ||
+  !fs.existsSync(path.join(web, "engine"))
+) {
   throw new Error("web/ is not built — run node tools/build-web.js first");
 }
 
 fs.rmSync(site, { recursive: true, force: true });
 
 let files = 0;
+/** Pages written by page(), 404 excluded — counted, so the summary cannot lie. */
+let pages = 0;
 let bytes = 0;
 
 function write(rel, text) {
@@ -85,8 +104,22 @@ copyTree(web, site);
 // From the @fontsource packages; without them the site falls back to the
 // system sans, which is no disaster, so a missing package is not an error.
 const WANT = [
-  ["@fontsource/inter", ["inter-latin-400-normal.woff2", "inter-latin-500-normal.woff2", "inter-latin-600-normal.woff2"]],
-  ["@fontsource/manrope", ["manrope-latin-500-normal.woff2", "manrope-latin-700-normal.woff2", "manrope-latin-800-normal.woff2"]],
+  [
+    "@fontsource/inter",
+    [
+      "inter-latin-400-normal.woff2",
+      "inter-latin-500-normal.woff2",
+      "inter-latin-600-normal.woff2",
+    ],
+  ],
+  [
+    "@fontsource/manrope",
+    [
+      "manrope-latin-500-normal.woff2",
+      "manrope-latin-700-normal.woff2",
+      "manrope-latin-800-normal.woff2",
+    ],
+  ],
 ];
 const kept = [];
 for (const [pkg, names] of WANT) {
@@ -115,7 +148,10 @@ function faceRules(prefix) {
 const appHtml = fs.readFileSync(path.join(web, "index.html"), "utf8");
 const appCss = (appHtml.match(/<style>([\s\S]*?)<\/style>/) || [, ""])[1];
 const appMain = (appHtml.match(/<main>[\s\S]*?<\/main>/) || [, ""])[0];
-if (!appCss.trim() || !appMain) throw new Error("could not find the app's <style> or <main> in web/index.html");
+if (!appCss.trim() || !appMain)
+  throw new Error(
+    "could not find the app's <style> or <main> in web/index.html",
+  );
 
 const siteCss = fs.readFileSync(path.join(src, "site.css"), "utf8");
 const layout = fs.readFileSync(path.join(src, "layout.html"), "utf8");
@@ -126,7 +162,8 @@ files++;
 // flash. It has to be inline to beat the stylesheet, so the CSP carries its
 // hash rather than opening the door to inline script generally.
 const BOOT = `try{var t=localStorage.getItem("rev2rev.theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
-const bootHash = "sha256-" + crypto.createHash("sha256").update(BOOT, "utf8").digest("base64");
+const bootHash =
+  "sha256-" + crypto.createHash("sha256").update(BOOT, "utf8").digest("base64");
 
 // 'wasm-unsafe-eval' is what the image codecs need to be compiled at all; it
 // does not let the page run PDF JavaScript, which pdf.js is configured never
@@ -170,6 +207,27 @@ const CONTACT = {
   contactfoot: contact ? `<a href="${link}">Contact</a>` : "",
 };
 
+/** Operator-supplied text lands in markup, so it is escaped on the way in. */
+const esc = (s) =>
+  String(s).replace(
+    /[&<>"]/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+  );
+
+const SELLER = {
+  sellerblock: seller
+    ? `<p>${esc(seller)}</p>`
+    : "<p>The selling entity's registered name and address are being finalised " +
+      "and will be stated here before the checkout opens. Nothing can be bought " +
+      "until it is.</p>",
+  lawblock: law
+    ? `<p>These terms are governed by the law of ${esc(law)}, and its courts have ` +
+      "non-exclusive jurisdiction. If you are a consumer, you keep the protection " +
+      "of the mandatory law of the country you live in.</p>"
+    : "<p>The governing law follows the selling entity above, and will be stated " +
+      "here alongside it before the checkout opens.</p>",
+};
+
 function fill(text, vars) {
   return text.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
@@ -178,7 +236,15 @@ function fill(text, vars) {
  * One page. `depth` is how far it sits below the root, which decides every
  * relative link and asset path on it.
  */
-function page({ out, body, title, description, depth = 0, app = false, analytics = false }) {
+function page({
+  out,
+  body,
+  title,
+  description,
+  depth = 0,
+  app = false,
+  analytics = false,
+}) {
   const up = "../".repeat(depth);
   const tracked = analytics && !!waTag;
   const vars = {
@@ -201,17 +267,29 @@ function page({ out, body, title, description, depth = 0, app = false, analytics
     scripts:
       (app
         ? `<script type="module" src="${up}app.js"></script>`
-        : `<script type="module" src="${up}site.js"></script>`) + (tracked ? "\n" + waTag : ""),
+        : `<script type="module" src="${up}site.js"></script>`) +
+      (tracked ? "\n" + waTag : ""),
     // The footer says what is true of the page it is on, so the one line is
     // never a claim the page beside it breaks.
     footnote: tracked
       ? "Cookieless analytics on this page: page views only, no cookies, no personal data."
       : "No analytics, no cookies, no trackers. This page sets nothing and sends nothing.",
-    content: fill(body, { app: appMain.replace("<main>", '<span id="try"></span>\n<main id="main">'), root: up, ...BUY, ...CONTACT }),
+    content: fill(body, {
+      app: appMain.replace(
+        "<main>",
+        '<span id="try"></span>\n<main id="main">',
+      ),
+      root: up,
+      ...BUY,
+      ...CONTACT,
+      ...SELLER,
+    }),
     ...BUY,
     ...CONTACT,
+    ...SELLER,
   };
   write(out, fill(layout, vars));
+  if (out !== "404.html") pages++;
 }
 
 // Only the pages that are not the application need the toggle on its own.
@@ -219,14 +297,17 @@ fs.copyFileSync(path.join(src, "site.js"), path.join(site, "site.js"));
 files++;
 
 const DESC = {
-  home:
-    "Compare two revisions of an engineering drawing and see every change: dimensions, notes, callouts and line work, each with a before and after crop. Runs in your browser — your drawings are never uploaded.",
+  home: "Compare two revisions of an engineering drawing and see every change: dimensions, notes, callouts and line work, each with a before and after crop. Runs in your browser — your drawings are never uploaded.",
   pricing:
-    "Rev2Rev is free in the browser, for as many drawings as you like. The desktop app, which saves the report, the marked-up PDF and the CSV table, is €69 once per seat.",
+    "Rev2Rev is free in the browser, for as many drawings as you like. The desktop app, which saves the report, the marked-up PDF and the CSV table, is $59 once per seat.",
   desktop:
     "The Rev2Rev desktop app saves the comparison as a single HTML report, a marked-up PDF and a CSV table, runs with no terminal, and never touches the network.",
   privacy:
     "Rev2Rev has no server, no account, no analytics and no cookies. Your drawings are read by your own browser and never sent anywhere — enforced by a Content-Security-Policy, not just promised.",
+  terms:
+    "Terms of sale and use for the Rev2Rev desktop app: a perpetual, per-seat licence covering every platform, free updates, email support, and a plain statement of what a drawing comparison does and does not promise.",
+  refunds:
+    "Thirty days, no questions asked. Email within 30 days of buying the Rev2Rev desktop app and you get your money back, with no conditions attached.",
 };
 
 page({
@@ -259,18 +340,37 @@ page({
   description: DESC.privacy,
   depth: 1,
 });
+page({
+  out: "terms/index.html",
+  body: fs.readFileSync(path.join(src, "terms.html"), "utf8"),
+  title: "Terms — Rev2Rev",
+  description: DESC.terms,
+  depth: 1,
+});
+page({
+  out: "refunds/index.html",
+  body: fs.readFileSync(path.join(src, "refunds.html"), "utf8"),
+  title: "Refund policy — Rev2Rev",
+  description: DESC.refunds,
+  depth: 1,
+});
 
 // --- what a host expects -----------------------------------------------------
 write(".nojekyll", "");
-write("robots.txt", `User-agent: *\nAllow: /\n${domain ? `\nSitemap: https://${domain}/sitemap.xml\n` : ""}`);
+write(
+  "robots.txt",
+  `User-agent: *\nAllow: /\n${domain ? `\nSitemap: https://${domain}/sitemap.xml\n` : ""}`,
+);
 if (domain) {
   write("CNAME", domain + "\n");
-  const pages = ["", "pricing/", "desktop/", "privacy/"];
+  const pages = ["", "pricing/", "desktop/", "privacy/", "terms/", "refunds/"];
   write(
     "sitemap.xml",
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      pages.map((p) => `  <url><loc>https://${domain}/${p}</loc></url>\n`).join("") +
+      pages
+        .map((p) => `  <url><loc>https://${domain}/${p}</loc></url>\n`)
+        .join("") +
       "</urlset>\n",
   );
 }
@@ -287,8 +387,14 @@ write(
     // The two pages that carry analytics need the origin allowed; the rest,
     // the tool included, keep the policy above with no external origin at all.
     ...(waTag
-      ? ["/pricing/*", `  Content-Security-Policy: ${policy(true)}; frame-ancestors 'none'`, "",
-         "/desktop/*", `  Content-Security-Policy: ${policy(true)}; frame-ancestors 'none'`, ""]
+      ? [
+          "/pricing/*",
+          `  Content-Security-Policy: ${policy(true)}; frame-ancestors 'none'`,
+          "",
+          "/desktop/*",
+          `  Content-Security-Policy: ${policy(true)}; frame-ancestors 'none'`,
+          "",
+        ]
       : []),
     "/vendor/wasm/*.wasm",
     "  Content-Type: application/wasm",
@@ -311,7 +417,7 @@ page({
 
 const mb = (bytes / 1024 / 1024).toFixed(2);
 process.stdout.write(
-  `site/ built: ${files} files, ${mb} MB, 4 pages + 404` +
+  `site/ built: ${files} files, ${mb} MB, ${pages} pages + 404` +
     `, ${kept.length ? "fonts carried with it" : "system fonts"}` +
     `, checkout ${buy ? "live" : "not set"}, contact ${contact ? "set" : "not set"}, analytics ${wa ? "pricing+desktop" : "off"}` +
     `${domain ? `, for ${domain}` : ""}\n`,
