@@ -1,6 +1,7 @@
 /**
- * Cut the home page's illustrations out of the section mockups in
- * site-src/shots/ and encode them for the web.
+ * Encode the home page's pictures: the illustrations cut out of the section
+ * mockups in site-src/shots/, and the view-switcher frames photographed off
+ * the running application into site-src/shots/views/ by capture-views.js.
  *
  *   node tools/build-shots.js [--check]
  *
@@ -208,6 +209,46 @@ for (const shot of SHOTS) {
     );
     wrote++;
   }
+}
+
+// ---- the view-switcher frames ----------------------------------------------
+// Captures of the real application, one per view mode, written by
+// tools/capture-views.js. Nothing is cut from these: the viewer was framed
+// when it was photographed. They are encoded here so that everything the site
+// serves out of shots/ is made by one script, and they are prefixed view- so
+// the page can tell a photograph from a cut of a mockup.
+//
+// The animation on the page stacks them and cross-fades, so they have to agree
+// on size to the pixel; a set that does not is a set where capture-views.js
+// was run twice at different window sizes, and the page would jump.
+const views = path.join(dir, "views");
+if (fs.existsSync(views) && !check) {
+  const frames = fs
+    .readdirSync(views)
+    .filter((f) => f.endsWith(".png"))
+    .sort();
+  let size = null;
+  for (const f of frames) {
+    const name = path.basename(f, ".png");
+    const img = await loadImage(path.join(views, f));
+    const dim = `${img.width}x${img.height}`;
+    if (size && dim !== size)
+      throw new Error(
+        `site-src/shots/views/${f} is ${dim}, the frames before it are ` +
+          `${size} — re-run capture-views.js for the whole set at one size`,
+      );
+    size = dim;
+    const c = createCanvas(img.width, img.height);
+    c.getContext("2d").drawImage(img, 0, 0);
+    const webp = c.toBuffer("image/webp", 82);
+    fs.writeFileSync(path.join(out, `view-${name}.webp`), webp);
+    fs.copyFileSync(path.join(views, f), path.join(out, `view-${name}.png`));
+    console.log(
+      `view-${name.padEnd(9)} ${dim}  ${(webp.length / 1024).toFixed(0)} kB webp`,
+    );
+    wrote += 2;
+  }
+  if (frames.length) console.log(`           ${frames.length} frames, all ${size}`);
 }
 
 if (check) console.log("\nall four mockups match their measured crops");

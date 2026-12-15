@@ -719,3 +719,71 @@ body.app-on main {
     max-width: none;
   }
 }
+
+/* ---- the view switcher, switching ----------------------------------------
+   Five captures of the real application stacked on top of one another, each
+   fading in as the one before it fades out. The toolbar is in every frame, so
+   the picture names its own mode and needs no caption chasing it.
+
+   The cycle is 11s: 2.2s a frame, of which the last 0.44s is the crossfade.
+   Each frame runs the same animation, offset by a negative delay so that it
+   is already part-way through at nought seconds; without the negative the
+   frames would all sit at full opacity until their turn came round.
+
+   Nothing here is load-bearing: a browser that ignores the animation shows
+   the first frame, which is the mode the application opens in, and so does a
+   reader who has asked their system for less motion. */
+.views {
+  position: relative;
+}
+.views picture {
+  display: block;
+}
+.views picture + picture {
+  position: absolute;
+  inset: 0;
+}
+.views picture + picture img {
+  opacity: 0;
+}
+.views picture img {
+  animation: viewcycle 11s linear infinite;
+}
+.views picture:nth-child(2) img {
+  animation-delay: -8.8s;
+}
+.views picture:nth-child(3) img {
+  animation-delay: -6.6s;
+}
+.views picture:nth-child(4) img {
+  animation-delay: -4.4s;
+}
+.views picture:nth-child(5) img {
+  animation-delay: -2.2s;
+}
+@keyframes viewcycle {
+  0%,
+  16% {
+    opacity: 1;
+  }
+  20%,
+  96% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .views picture img {
+    animation: none;
+  }
+}
+/* The key below it: four modes in two columns rather than one long list. */
+.views-key {
+  margin-top: 34px;
+  align-items: start;
+}
+.views-key .ticks {
+  margin: 0;
+}

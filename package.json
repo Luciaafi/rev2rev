@@ -8,7 +8,8 @@
     "build:web": "node tools/build-web.js",
     "build:site": "node tools/build-web.js && node tools/build-site.js",
     "build:desktop": "node tools/build-web.js && node tools/build-desktop.js",
-    "build:shots": "node tools/build-shots.js"
+    "build:shots": "node tools/build-shots.js",
+    "capture:views": "cd desktop && npx --no-install electron ../tools/capture-views.js"
   },
   "keywords": [
     "pdf",

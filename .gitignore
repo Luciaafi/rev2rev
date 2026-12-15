@@ -23,3 +23,9 @@ site/
 # closing card states the old price and the old licence, so it must never be
 # the file that ships.
 site-src/video/demo-v1-uncorrected.mp4
+
+# The raw view-switcher captures. tools/capture-views.js writes them and
+# tools/build-shots.js encodes them into site-src/shots/web/view-*, which is
+# what the site serves and what is committed; keeping both would commit the
+# same PNGs twice. Re-run capture:views when the viewer changes.
+site-src/shots/views/
