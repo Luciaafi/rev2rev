@@ -185,6 +185,31 @@ for (const [from, to] of [
   files++;
 }
 
+// The home page's illustrations: the interface cut out of the section mockups
+// by tools/build-shots.js, WebP with a PNG behind it. Committed, like the
+// rasters above, so a deploy needs no encoder. Missing is an error rather than
+// a shrug: the page references them by name, and a broken image on the page
+// that sells the thing is worse than a build that stops.
+{
+  const from = path.join(src, "shots", "web");
+  const want = ["catches", "views", "close-up", "table"].flatMap((n) => [
+    `${n}.webp`,
+    `${n}.png`,
+  ]);
+  const missing = want.filter((n) => !fs.existsSync(path.join(from, n)));
+  if (missing.length)
+    throw new Error(
+      `missing site-src/shots/web/{${missing.join(",")}} — run build-shots.js`,
+    );
+  fs.mkdirSync(path.join(site, "shots"), { recursive: true });
+  for (const name of want) {
+    const to = path.join(site, "shots", name);
+    fs.copyFileSync(path.join(from, name), to);
+    bytes += fs.statSync(to).size;
+    files++;
+  }
+}
+
 // The demo film and its poster, only when one is published.
 //
 // --video names a base name, not a file, because the film ships twice. VP9 in

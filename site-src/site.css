@@ -672,3 +672,50 @@ body.app-on main {
   margin-top: 10px;
   text-align: center;
 }
+
+/* ---- the interface, shown -------------------------------------------------
+   Cut from the mockups in site-src/shots/ by tools/build-shots.js, which keeps
+   only the interface: every word around them on this page is HTML, so it can
+   be selected, read aloud, translated, found, and reflowed on a phone.
+
+   They are pictures of a dark interface and stay dark under the light theme,
+   so each one carries its own frame rather than trying to sit on the page's
+   background. The width and height attributes are the file's own pixel size;
+   they stop the page reflowing as the images arrive. */
+.shot {
+  margin: 0;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #13161f;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+/* Full-width below a section's own copy. */
+.shot.wide {
+  margin-top: 40px;
+}
+/* Beside prose the artwork is the taller column, and .two centres its columns.
+   That drops the words into the middle of the band with a hole above them, so
+   rows that hold a picture start their columns at the top instead. A browser
+   without :has() simply keeps the centred layout. */
+.two:has(.shot) {
+  align-items: start;
+}
+
+/* A 1500px-wide picture of a table, shrunk to fit a phone, is a grey smear.
+   Below the point where that starts to happen the wide ones keep a legible
+   size and scroll sideways inside their own box instead, which leaves the page
+   itself the width of the screen. */
+@media (max-width: 760px) {
+  .shot.wide {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .shot.wide img {
+    width: 900px;
+    max-width: none;
+  }
+}

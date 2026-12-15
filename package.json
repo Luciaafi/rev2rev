@@ -7,7 +7,8 @@
     "fixtures": "node test/make-fixtures.js && node test/make-variants.js",
     "build:web": "node tools/build-web.js",
     "build:site": "node tools/build-web.js && node tools/build-site.js",
-    "build:desktop": "node tools/build-web.js && node tools/build-desktop.js"
+    "build:desktop": "node tools/build-web.js && node tools/build-desktop.js",
+    "build:shots": "node tools/build-shots.js"
   },
   "keywords": [
     "pdf",
