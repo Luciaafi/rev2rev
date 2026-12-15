@@ -49,6 +49,11 @@ const domain = args.includes("--no-domain")
 // that the checkout runs on Paddle's domain with no payment script here. Switch
 // to the overlay and that sentence becomes false.
 const buy = flag("--buy", process.env.REV2REV_CHECKOUT_URL || "");
+// The demo film, as a file name inside site-src/video/. Off unless named, so
+// the film can sit in the repo while its content is still being corrected: a
+// film that misstates the price or the licence must not ship just because it
+// exists. Setting this is the deliberate act of publishing it.
+const video = flag("--video", process.env.REV2REV_VIDEO || "");
 // Where someone asks about volume licences or privacy. An email address, or a
 // URL. Until one is set the pages say so rather than inventing a route.
 const contact = flag("--contact", process.env.REV2REV_CONTACT || "");
@@ -180,6 +185,24 @@ for (const [from, to] of [
   files++;
 }
 
+// The demo film and its poster, only when one is published. Both are checked
+// rather than assumed: a missing poster would leave a black rectangle, and a
+// missing film a control strip that does nothing when pressed.
+if (video) {
+  const poster = video.replace(/\.[^.]+$/, "") + "-poster.jpg";
+  fs.mkdirSync(path.join(site, "video"), { recursive: true });
+  for (const name of [video, poster]) {
+    const from = path.join(src, "video", name);
+    if (!fs.existsSync(from))
+      throw new Error(
+        `missing ${from} — --video names the film in site-src/video/, and needs ${poster} beside it`,
+      );
+    fs.copyFileSync(from, path.join(site, "video", name));
+    bytes += fs.statSync(path.join(site, "video", name)).size;
+    files++;
+  }
+}
+
 // Chosen before the first paint, so a dark-theme visitor never sees a white
 // flash. It has to be inline to beat the stylesheet, so the CSP carries its
 // hash rather than opening the door to inline script generally.
@@ -193,13 +216,17 @@ const bootHash =
 // to anywhere — this site included — is refused by the browser. The page only
 // ever reads files the visitor hands it.
 const AHREFS = "https://analytics.ahrefs.com";
-const policy = (analytics, extraHash = "") =>
+// media-src is granted only to the page that actually carries the demo, and
+// only for this origin. Without it a <video> is refused by default-src 'none'
+// and nothing plays, with no sign of why on the page itself.
+const policy = (analytics, extraHash = "", media = false) =>
   "default-src 'none'; " +
   `script-src 'self' '${bootHash}'${extraHash} 'wasm-unsafe-eval' blob:${analytics ? " " + AHREFS : ""}; ` +
   "worker-src 'self' blob:; " +
   "style-src 'self' 'unsafe-inline'; " +
   "font-src 'self'; " +
   "img-src 'self' blob: data:; " +
+  (media ? "media-src 'self'; " : "") +
   `connect-src 'self' blob: data:${analytics ? " " + AHREFS : ""}; ` +
   "base-uri 'none'; " +
   "form-action 'none'";
@@ -272,6 +299,43 @@ const SELLER = {
       "here alongside it before the checkout opens.</p>",
 };
 
+/**
+ * The demo film, when one is published.
+ *
+ * preload="none" is the point: nothing of the film is fetched until the
+ * visitor presses play, so the home page stays as light as it is now and a
+ * visitor who never plays it costs nothing. The poster is the one frame that
+ * does load, and it is a still drawn from the film itself.
+ */
+const VIDEO = {
+  videoblock: video
+    ? '<section class="band" id="film">\n' +
+      '  <div class="in">\n' +
+      '    <div class="head">\n' +
+      '      <div class="eyebrow">See it run</div>\n' +
+      "      <h2>Fifty seconds, start to finish</h2>\n" +
+      "    </div>\n" +
+      '    <figure class="film">\n' +
+      `      <video controls preload="none" playsinline width="1920" height="1080"\n` +
+      `             poster="video/${esc(video.replace(/\.[^.]+$/, ""))}-poster.jpg">\n` +
+      `        <source src="video/${esc(video)}" type="video/mp4">\n` +
+      "        <p>Your browser cannot play this film. Everything it shows is on this page in words.</p>\n" +
+      "      </video>\n" +
+      "      <figcaption>Two revisions in, a checked change list out. No sound.</figcaption>\n" +
+      "    </figure>\n" +
+      "  </div>\n" +
+      "</section>"
+    : "",
+  // Said on the privacy page only when there is something to say. A film
+  // served from this domain tells nobody else that you watched it, but the
+  // page should not leave the reader to work that out.
+  videoprivacy: video
+    ? "<p>The short film on the home page is a file on this domain, like the\n" +
+      "        typefaces. Nothing of it is fetched until you press play, and pressing\n" +
+      "        play tells no one but this server, which keeps no record of it.</p>"
+    : "",
+};
+
 function fill(text, vars) {
   return text.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
@@ -289,6 +353,7 @@ function page({
   app = false,
   analytics = false,
   schema = null,
+  media = false,
 }) {
   const up = "../".repeat(depth);
   const tracked = analytics && !!waTag;
@@ -310,7 +375,7 @@ function page({
     htmlattr: app ? ' data-app="1"' : "",
     social: social(title, description),
     head:
-      `<meta http-equiv="Content-Security-Policy" content="${policy(tracked, ldHash)}">\n` +
+      `<meta http-equiv="Content-Security-Policy" content="${policy(tracked, ldHash, media)}">\n` +
       `<script>${BOOT}</script>\n` +
       (ld ? `<script type="application/ld+json">${ld}</script>\n` : "") +
       `<style>\n${faceRules(up)}\n</style>\n` +
@@ -340,11 +405,13 @@ function page({
       ...CONTACT,
       ...SELLER,
       ...REPO,
+      ...VIDEO,
     }),
     ...BUY,
     ...CONTACT,
     ...SELLER,
     ...REPO,
+    ...VIDEO,
   };
   write(out, fill(layout, vars));
   if (out !== "404.html") pages++;
@@ -444,6 +511,7 @@ page({
   description: DESC.home,
   app: true,
   schema: HOME_SCHEMA || null,
+  media: !!video,
 });
 page({
   out: "pricing/index.html",

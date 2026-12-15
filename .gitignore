@@ -18,3 +18,8 @@ desktop/node_modules/
 
 # the public site: assembled by tools/build-site.js
 site/
+
+# The first render of the demo film, kept on disk for reference only: its
+# closing card states the old price and the old licence, so it must never be
+# the file that ships.
+site-src/video/demo-v1-uncorrected.mp4
