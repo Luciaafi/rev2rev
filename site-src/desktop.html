@@ -38,13 +38,30 @@
   <section class="band surface">
     <div class="in">
       <div class="head">
-        <div class="eyebrow">Two ways to get it</div>
-        <h2>Buy the installer, or build it yourself</h2>
+        <div class="eyebrow">Two ways to use it</div>
+        <h2>Free in your browser, or $59 on your desktop</h2>
       </div>
       <div class="plans">
+        <div class="plan">
+          <div class="kind">In your browser</div>
+          <p class="who">For anyone checking a revision now and then</p>
+          <div class="cost"><span class="amount">Free</span></div>
+          <p class="terms">No account, no sign-up, no limit on how often. It is
+            on this site, and it runs the same comparison engine.</p>
+          <a class="btn ghost" href="{{root}}#try">Use it now</a>
+          <p class="fineprint">No checkout, no account, nothing to cancel. It
+            opens and it works.</p>
+          <ul class="ticks">
+            <li>Every check the desktop app runs, on the same engine</li>
+            <li>Before and after crop for every change</li>
+            <li>Nothing uploaded, enforced by the browser</li>
+            <li class="no">Cannot save files &mdash; the page has no access to your disk</li>
+            <li class="no">Nothing is kept when you close the tab</li>
+          </ul>
+        </div>
         <div class="plan pick">
-          <div class="kind">Buy the installer</div>
-          <p class="who">Ready to run in a couple of minutes</p>
+          <div class="kind">On your desktop</div>
+          <p class="who">For anyone who has to hand the result to someone else</p>
           <div class="cost"><span class="amount">$59</span><span class="per">once, per seat</span></div>
           <p class="terms">Windows, macOS and Linux. One licence covers every
             build &mdash; you are not buying a platform, you are buying the app.</p>
@@ -53,22 +70,10 @@
             the <a href="{{root}}refunds/">refund policy</a> and
             <a href="{{root}}terms/">terms</a>.</p>
           <ul class="ticks">
-            <li>Nothing to configure</li>
+            <li>Saves the comparison as one HTML file, every crop embedded</li>
+            <li>Saves the marked-up PDF and the was/is table as CSV</li>
+            <li>Nothing to configure, and no subscription</li>
             <li>Email support</li>
-            <li>No subscription</li>
-          </ul>
-        </div>
-        <div class="plan">
-          <div class="kind">Build from source</div>
-          <p class="who">If a build step does not scare you</p>
-          <div class="cost"><span class="amount">Free</span></div>
-          <p class="terms">MIT-licensed. The same application, assembled on your machine.</p>
-          <p class="instead">Build instructions come with the source.</p>
-          <ul class="ticks">
-            <li>Needs Node 20 or newer</li>
-            <li>Three commands, a few minutes of downloading</li>
-            <li>Produces the same installer</li>
-            <li class="no">No support included</li>
           </ul>
         </div>
       </div>
@@ -104,11 +109,10 @@
         Windows code-signing certificate and an Apple Developer account &mdash;
         and the warnings disappear when those are in place.</p>
 
-      <h2>Prefer not to install anything?</h2>
-      <p>The browser version does the same comparison on any modern browser and
-        any operating system, and costs nothing. There is also a command line
-        tool that runs anywhere Node 20 runs and writes the same report, PDF and
-        CSV.</p>
+      <h2>If you live in a terminal</h2>
+      <p>There is also a command line tool. It runs anywhere Node 20 runs, takes
+        the same two PDFs, and writes the same report, marked-up PDF and CSV. It
+        is part of the same project and it is free.</p>
     </div>
   </section>
 
