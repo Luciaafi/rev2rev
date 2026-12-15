@@ -41,7 +41,8 @@ const INK = "#2b2e3e"; // the tile colour, and the R's colour once the tile goes
 /** The tile is the first <rect>; without it the mark stands on its own. */
 function markOnly(source) {
   const stripped = source.replace(/\s*<rect\b[^>]*\/>\s*/, "\n  ");
-  if (stripped === source) throw new Error("no background rect found in the SVG");
+  if (stripped === source)
+    throw new Error("no background rect found in the SVG");
   return stripped;
 }
 

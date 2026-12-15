@@ -77,6 +77,28 @@ jobs:
           done
           grep -qi "30 days" site/refunds/index.html || {
             echo "::error::the refund policy must state its window"; exit 1; }
+          # Each page gets exactly one H1, a social card and a description a
+          # search result will not cut in half. A crawler found all three
+          # missing once; these keep them from going missing again.
+          for p in index.html pricing/index.html desktop/index.html \
+                   privacy/index.html terms/index.html refunds/index.html; do
+            n=$(grep -o '<h1[ >]' "site/$p" | wc -l)
+            [ "$n" -eq 1 ] || { echo "::error::site/$p has $n H1 tags, expected 1"; exit 1; }
+            grep -q 'property="og:image"' "site/$p" || {
+              echo "::error::site/$p has no og:image"; exit 1; }
+            grep -q 'name="twitter:card"' "site/$p" || {
+              echo "::error::site/$p has no X card"; exit 1; }
+          done
+          test -f site/og.png && test -f site/icon-512.png && test -f site/icon-180.png
+          node -e "
+            const fs=require('fs');
+            const h=fs.readFileSync('site/index.html','utf8');
+            const m=h.match(/<script type=\"application\/ld\+json\">([\s\S]*?)<\/script>/);
+            if(!m){console.error('::error::no JSON-LD on the home page');process.exit(1)}
+            const g=JSON.parse(m[1])['@graph'].map(x=>x['@type']);
+            for(const t of ['Organization','WebSite','SoftwareApplication'])
+              if(!g.includes(t)){console.error('::error::JSON-LD is missing '+t);process.exit(1)}
+          "
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

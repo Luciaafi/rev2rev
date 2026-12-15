@@ -157,6 +157,20 @@ const siteCss = fs.readFileSync(path.join(src, "site.css"), "utf8");
 const layout = fs.readFileSync(path.join(src, "layout.html"), "utf8");
 fs.copyFileSync(path.join(src, "favicon.svg"), path.join(site, "favicon.svg"));
 files++;
+// The social card, and the two rasters a phone and a search engine ask for.
+// Rendered by tools/build-og.js and tools/build-icons.js, committed, so a
+// deploy never needs a rasteriser.
+for (const [from, to] of [
+  [path.join(src, "og.png"), "og.png"],
+  [path.join(root, "brand", "rev2rev-512.png"), "icon-512.png"],
+  [path.join(root, "brand", "rev2rev-180.png"), "icon-180.png"],
+]) {
+  if (!fs.existsSync(from))
+    throw new Error(`missing ${from} — run build-og.js and build-icons.js`);
+  fs.copyFileSync(from, path.join(site, to));
+  bytes += fs.statSync(path.join(site, to)).size;
+  files++;
+}
 
 // Chosen before the first paint, so a dark-theme visitor never sees a white
 // flash. It has to be inline to beat the stylesheet, so the CSP carries its
@@ -171,9 +185,9 @@ const bootHash =
 // to anywhere — this site included — is refused by the browser. The page only
 // ever reads files the visitor hands it.
 const AHREFS = "https://analytics.ahrefs.com";
-const policy = (analytics) =>
+const policy = (analytics, extraHash = "") =>
   "default-src 'none'; " +
-  `script-src 'self' '${bootHash}' 'wasm-unsafe-eval' blob:${analytics ? " " + AHREFS : ""}; ` +
+  `script-src 'self' '${bootHash}'${extraHash} 'wasm-unsafe-eval' blob:${analytics ? " " + AHREFS : ""}; ` +
   "worker-src 'self' blob:; " +
   "style-src 'self' 'unsafe-inline'; " +
   "font-src 'self'; " +
@@ -197,6 +211,23 @@ const waTag = wa
 const BUY = buy
   ? { buyhref: buy, buylabel: "Buy the desktop app", buyclass: "" }
   : { buyhref: "#", buylabel: "Checkout opening shortly", buyclass: " off" };
+
+// Open Graph needs an absolute URL for the image, and a card with no image is
+// what made the crawler call the Open Graph tags incomplete. Twitter reads the
+// og:* tags for everything except the card type, so only that is repeated.
+const social = (title, description) =>
+  domain
+    ? [
+        `<meta property="og:image" content="https://${domain}/og.png">`,
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
+        '<meta property="og:image:alt" content="Rev2Rev — see what changed between two drawing revisions">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        `<meta name="twitter:title" content="${esc(title)}">`,
+        `<meta name="twitter:description" content="${esc(description)}">`,
+        `<meta name="twitter:image" content="https://${domain}/og.png">`,
+      ].join("\n")
+    : "";
 
 /** A whole sentence, because what it can say depends on whether there is one. */
 const link = /^https?:/i.test(contact) ? contact : "mailto:" + contact;
@@ -244,9 +275,19 @@ function page({
   depth = 0,
   app = false,
   analytics = false,
+  schema = null,
 }) {
   const up = "../".repeat(depth);
   const tracked = analytics && !!waTag;
+  // JSON-LD lives in a <script> element, so the policy has to admit it by
+  // hash the same way the theme bootstrap is admitted. A data block rather
+  // than code, but the browser is not asked to take that on trust.
+  const ld = schema ? JSON.stringify(schema, null, 2) : "";
+  const ldHash = ld
+    ? " 'sha256-" +
+      crypto.createHash("sha256").update(ld, "utf8").digest("base64") +
+      "'"
+    : "";
   const vars = {
     root: up,
     path: out === "index.html" ? "" : path.dirname(out) + "/",
@@ -254,9 +295,11 @@ function page({
     description,
     year: String(new Date().getFullYear()),
     htmlattr: app ? ' data-app="1"' : "",
+    social: social(title, description),
     head:
-      `<meta http-equiv="Content-Security-Policy" content="${policy(tracked)}">\n` +
+      `<meta http-equiv="Content-Security-Policy" content="${policy(tracked, ldHash)}">\n` +
       `<script>${BOOT}</script>\n` +
+      (ld ? `<script type="application/ld+json">${ld}</script>\n` : "") +
       `<style>\n${faceRules(up)}\n</style>\n` +
       // Every page gets the app's stylesheet, not just the one carrying the
       // app: it is where the palette, the type and the buttons are defined.
@@ -296,18 +339,87 @@ function page({
 fs.copyFileSync(path.join(src, "site.js"), path.join(site, "site.js"));
 files++;
 
+// A search result shows roughly 155 characters and cuts the rest mid-word, so
+// each of these says its one thing first and is checked below for length.
 const DESC = {
-  home: "Compare two revisions of an engineering drawing and see every change: dimensions, notes, callouts and line work, each with a before and after crop. Runs in your browser — your drawings are never uploaded.",
+  home: "Compare two revisions of an engineering drawing and see every change: dimensions, notes, callouts and line work, with before and after crops.",
   pricing:
-    "Rev2Rev is free in the browser, for as many drawings as you like. The desktop app, which saves the report, the marked-up PDF and the CSV table, is $59 once per seat.",
+    "Free in the browser, for as many drawings as you like. The desktop app, which saves the report, the marked-up PDF and the CSV, is $59 once per seat.",
   desktop:
-    "The Rev2Rev desktop app saves the comparison as a single HTML report, a marked-up PDF and a CSV table, runs with no terminal, and never touches the network.",
+    "The Rev2Rev desktop app saves the comparison as an HTML report, a marked-up PDF and a CSV table, runs with no terminal, and never touches the network.",
   privacy:
-    "Rev2Rev has no server, no account, no analytics and no cookies. Your drawings are read by your own browser and never sent anywhere — enforced by a Content-Security-Policy, not just promised.",
+    "No server, no account, no analytics, no cookies. Your drawings are read by your own browser and never sent anywhere, enforced by a Content-Security-Policy.",
   terms:
-    "Terms of sale and use for the Rev2Rev desktop app: a perpetual, per-seat licence covering every platform, free updates, email support, and a plain statement of what a drawing comparison does and does not promise.",
+    "Terms of sale and use for the Rev2Rev desktop app: a perpetual, per-seat licence covering Windows, macOS and Linux, with free updates and email support.",
   refunds:
     "Thirty days, no questions asked. Email within 30 days of buying the Rev2Rev desktop app and you get your money back, with no conditions attached.",
+};
+
+const TOO_LONG = Object.entries(DESC).filter(([, d]) => [...d].length > 155);
+if (TOO_LONG.length) {
+  throw new Error(
+    "meta description over 155 characters: " +
+      TOO_LONG.map(([k, d]) => `${k} (${[...d].length})`).join(", "),
+  );
+}
+
+// Only what the site itself states elsewhere. No rating and no review count:
+// there are no reviews, and inventing them is the one kind of structured data
+// that is worth a penalty.
+const HOME_SCHEMA = domain && {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `https://${domain}/#organization`,
+      name: "Rev2Rev",
+      url: `https://${domain}/`,
+      logo: `https://${domain}/icon-512.png`,
+      description:
+        "Rev2Rev compares two revisions of an engineering drawing and reports every change.",
+    },
+    {
+      "@type": "WebSite",
+      "@id": `https://${domain}/#website`,
+      url: `https://${domain}/`,
+      name: "Rev2Rev",
+      publisher: { "@id": `https://${domain}/#organization` },
+      inLanguage: "en",
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: "Rev2Rev",
+      applicationCategory: "DesignApplication",
+      applicationSubCategory: "Engineering drawing revision comparison",
+      operatingSystem: "Web browser, Windows, macOS, Linux",
+      url: `https://${domain}/`,
+      publisher: { "@id": `https://${domain}/#organization` },
+      description: DESC.home,
+      featureList: [
+        "Compares two PDF revisions of an engineering drawing",
+        "Reports changed dimensions, notes, callouts and line work",
+        "Before and after crop for every change",
+        "Checks the changes against a pasted change order",
+        "Runs entirely on your own machine",
+      ],
+      offers: [
+        {
+          "@type": "Offer",
+          name: "Browser version",
+          price: "0",
+          priceCurrency: "USD",
+          url: `https://${domain}/`,
+        },
+        {
+          "@type": "Offer",
+          name: "Desktop app",
+          price: "59",
+          priceCurrency: "USD",
+          url: `https://${domain}/pricing/`,
+        },
+      ],
+    },
+  ],
 };
 
 page({
@@ -316,6 +428,7 @@ page({
   title: "Rev2Rev — see what changed between two drawing revisions",
   description: DESC.home,
   app: true,
+  schema: HOME_SCHEMA || null,
 });
 page({
   out: "pricing/index.html",

@@ -54,7 +54,10 @@ a.btn { text-decoration: none; }
 .band.flush { border-top: 0; }
 .in { max-width: var(--container); margin: 0 auto; }
 .in.narrow { max-width: var(--narrow); }
-.band h2 { font-size: clamp(25px, 3.2vw, 34px); }
+/* A page's lead heading is an h1 and the ones below it are h2s. Both are set
+ * at the same size here: the level is for a reader's outline and for a crawler,
+ * not an instruction to make the first one bigger. */
+.band h1, .band h2 { font-size: clamp(25px, 3.2vw, 34px); }
 .band h3 { font-size: 17px; }
 .head { max-width: 62ch; margin-bottom: 44px; }
 .head p { color: var(--muted); font-size: 16.5px; margin: 14px 0 0; }
@@ -199,6 +202,7 @@ a.btn { text-decoration: none; }
 }
 
 /* ---- prose pages ---------------------------------------------------------- */
+.prose h1 { margin: 0 0 12px; }
 .prose h2 { margin: 40px 0 12px; font-size: 22px; }
 .prose p, .prose li { color: var(--text); font-size: 16px; }
 .prose p { margin: 0 0 16px; max-width: 72ch; }
