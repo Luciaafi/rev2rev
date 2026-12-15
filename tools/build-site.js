@@ -56,9 +56,10 @@ const contact = flag("--contact", process.env.REV2REV_CONTACT || "");
 // legal entity and a governing law on it. Neither can be invented here, so
 // until they are supplied the page says they are outstanding — which is true,
 // and consistent with a checkout that is not open yet.
-// The public repository. The site says the licence is MIT and that you may
-// build it yourself; without this it says so with nowhere to go, which is a
-// dead end next to a price rather than candour.
+// The public repository. The site says the source is open under the AGPL and
+// that you may build it yourself; without this it says so with nowhere to go,
+// which is a dead end next to a price rather than candour. The link is also
+// how the AGPL's offer of source is made good to anyone served the web app.
 const repo = flag(
   "--repo",
   process.env.REV2REV_REPO || "https://github.com/Luciaafi/rev2rev",

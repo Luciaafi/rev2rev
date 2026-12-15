@@ -243,6 +243,9 @@ Layout:
 
 ## Licence
 
+Copyright © 2026 Lyudmyla Tsotsorina (ФОП Цоцоріна Людмила Василівна), a sole
+proprietor registered in Ukraine.
+
 Dual-licensed: **GNU AGPL-3.0-only**, or a **commercial licence** for $59 once
 per seat that releases you from the AGPL's obligations. Both give you the same
 software.

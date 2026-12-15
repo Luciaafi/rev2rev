@@ -19,7 +19,7 @@
     "compare",
     "offline"
   ],
-  "author": "",
+  "author": "Lyudmyla Tsotsorina",
   "license": "AGPL-3.0-only",
   "type": "module",
   "dependencies": {

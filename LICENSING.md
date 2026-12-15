@@ -1,5 +1,9 @@
 # Licensing
 
+Copyright © 2026 Lyudmyla Tsotsorina (ФОП Цоцоріна Людмила Василівна), a sole
+proprietor registered in Ukraine, who holds all copyright in Rev2Rev and is the
+only party able to grant a commercial licence to it.
+
 Rev2Rev is dual-licensed. You choose which licence you take it under.
 
 | | Open source | Commercial |
