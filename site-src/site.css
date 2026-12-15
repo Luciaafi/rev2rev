@@ -285,9 +285,15 @@ a.btn {
 }
 
 /* ---- the sample output ---------------------------------------------------- */
+/* A terminal is dark in both themes, so this one does not follow --ink. It
+   used to: --ink is the body colour, which flips to near-white under the dark
+   theme, and the panel went with it — pale grey type on a white card, about
+   1.06:1, which is to say invisible. It is its own dark now, a shade below the
+   band it sits on in the dark theme and well clear of it in the light one. */
 .sample {
-  background: var(--ink);
+  background: #15171f;
   color: #e7e8ee;
+  border: 1px solid #2b2f3d;
   border-radius: var(--r-card);
   padding: 24px 26px;
   overflow-x: auto;
@@ -305,6 +311,24 @@ a.btn {
 }
 .sample .is {
   color: #7fe0a6;
+}
+/* The rows standing in for the changes left out. Not .skip: that is the
+   skip-to-content link, parked at left: -9999px, and these went with it. */
+.sample .elided {
+  color: #6b7085;
+}
+/* What the block is, under it: which part of the output, and what the mark in
+   front of the sheet name means, neither of which a reader can guess. */
+.sample-note {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.65;
+  margin: 14px 0 0;
+}
+.sample-note code {
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+  font-size: 12.5px;
+  color: var(--ink);
 }
 .two {
   display: grid;
