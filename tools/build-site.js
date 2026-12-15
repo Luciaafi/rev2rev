@@ -470,6 +470,21 @@ page({
 
 // --- what a host expects -----------------------------------------------------
 write(".nojekyll", "");
+// IndexNow proves who may submit URLs for a domain by having them serve the
+// key on it. Without this file at exactly this name, every submission is
+// rejected with 403, so it is written from the same key the submitter reads.
+{
+  const keyFile = path.join(src, "indexnow.key");
+  if (fs.existsSync(keyFile)) {
+    const key = fs.readFileSync(keyFile, "utf8").trim();
+    if (!/^[A-Za-z0-9-]{8,128}$/.test(key)) {
+      throw new Error(
+        "site-src/indexnow.key must be 8-128 characters of [A-Za-z0-9-]",
+      );
+    }
+    write(`${key}.txt`, key);
+  }
+}
 write(
   "robots.txt",
   `User-agent: *\nAllow: /\n${domain ? `\nSitemap: https://${domain}/sitemap.xml\n` : ""}`,

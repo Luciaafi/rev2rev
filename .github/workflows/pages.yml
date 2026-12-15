@@ -90,6 +90,13 @@ jobs:
               echo "::error::site/$p has no X card"; exit 1; }
           done
           test -f site/og.png && test -f site/icon-512.png && test -f site/icon-180.png
+          # IndexNow rejects every submission with 403 unless the key is
+          # served at exactly this name, so the key file and the key the
+          # submitter sends are checked against each other here.
+          key=$(tr -d '\r\n' < site-src/indexnow.key)
+          test -f "site/$key.txt" || { echo "::error::site/$key.txt was not built"; exit 1; }
+          [ "$(cat "site/$key.txt")" = "$key" ] || {
+            echo "::error::the IndexNow key file does not contain the key"; exit 1; }
           node -e "
             const fs=require('fs');
             const h=fs.readFileSync('site/index.html','utf8');
@@ -112,3 +119,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # After the deploy, never before it: the engines fetch the URL within
+      # seconds of the ping, and pinging a page that is not live yet asks them
+      # to re-crawl the old copy.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tell IndexNow what changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # No "before" commit on a manual run or a freshly created branch,
+          # and a force-push can leave one that is no longer in history.
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            node tools/indexnow.js --all
+          else
+            node tools/indexnow.js --changed "$(git diff --name-only "$BEFORE" "${{ github.sha }}")"
+          fi
