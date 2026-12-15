@@ -1,0 +1,215 @@
+BUILDING REV2REV FROM A CLEAN CLONE - WINDOWS
+=============================================
+
+Every command below was run on Windows 11 from an empty folder, in this order,
+before this file was written. Nothing here is from memory.
+
+Repository: https://github.com/Luciaafi/rev2rev
+
+
+WHAT YOU NEED FIRST
+-------------------
+
+1. Node.js 20 or newer.
+   Download the LTS installer from https://nodejs.org and accept the defaults.
+   Verified on Node 24.18.0 with npm 11.16.0; the project's stated minimum is
+   Node 20, and its automated builds use Node 22.
+
+2. Git.
+   https://git-scm.com/download/win - again, defaults are fine. This also
+   installs Git Bash, though every command here works equally in PowerShell.
+
+That is the whole list. No Python, no Visual Studio build tools, no C++
+compiler: the one native dependency (@napi-rs/canvas) ships prebuilt binaries.
+
+Check both are on your PATH by opening a NEW terminal window and running:
+
+    node --version
+    git --version
+
+If either is "not recognized", close the terminal and open a fresh one - an
+installer's PATH change does not reach terminals that were already open.
+
+
+DISK SPACE AND TIME
+-------------------
+
+Budget about 1.5 GB and roughly fifteen minutes the first time. The bulk is
+Electron, which is downloaded once (around 100 MB compressed) and cached, so
+later builds are much faster. The unpacked Windows app alone is 450 MB.
+
+
+STEP 1 - CLONE
+--------------
+
+    git clone https://github.com/Luciaafi/rev2rev.git
+    cd rev2rev
+
+
+STEP 2 - INSTALL THE ENGINE'S DEPENDENCIES
+------------------------------------------
+
+    npm ci
+
+Use "npm ci", not "npm install". It installs the exact versions recorded in
+package-lock.json, which is what the automated builds use, so you get the same
+result rather than a near-enough one.
+
+
+STEP 3 - GENERATE THE EXAMPLE DRAWINGS
+--------------------------------------
+
+    npm run fixtures
+
+The sample drawings the tests and the worked example use are generated, not
+committed to the repository. Skip this and the next step fails.
+
+
+STEP 4 - RUN THE TESTS
+----------------------
+
+    npm test
+
+Expect: "124 passed, 0 failed".
+
+This is optional but worth the half a minute: if it passes, the comparison
+engine works on your machine, and anything that goes wrong later is a
+packaging problem rather than a code problem.
+
+
+STEP 5 - BUILD WHAT YOU ACTUALLY WANT
+-------------------------------------
+
+There are three separate things in this repository. Build whichever you need;
+they do not depend on each other.
+
+  (a) THE COMMAND LINE TOOL
+
+      Already working after step 2. No build needed.
+
+          node bin/rev2rev.js --help
+          node bin/rev2rev.js old.pdf new.pdf --out results
+
+  (b) THE BROWSER APP
+
+          node tools/build-web.js
+
+      Produces: web/   (about 3.4 MB; the build prints what it wrote)
+
+      Open web/index.html through a local server rather than double-clicking
+      it - browsers refuse module scripts loaded from file:// URLs:
+
+          node tools/serve-web.js 8080 web
+
+      Then visit http://localhost:8080
+
+  (c) THE WEBSITE (rev2rev.com)
+
+          node tools/build-web.js
+          node tools/build-site.js
+
+      Produces: site/   (6 pages plus a 404, around 3.9 MB)
+
+          node tools/serve-web.js 8080 site
+
+      Optional flags, all of which default to a visible "not set yet" state
+      rather than to a broken link:
+
+          --buy <url>        where the Buy button goes
+          --contact <email>  the support address shown on several pages
+          --seller "<name and registered address>"
+          --law "<governing law, e.g. England and Wales>"
+          --analytics <key>  Ahrefs Web Analytics, pricing and desktop only
+          --no-domain        build without the rev2rev.com canonical URLs
+
+      You will not normally run this by hand. Pushing to main rebuilds and
+      publishes the site automatically.
+
+
+STEP 6 - BUILD THE DESKTOP APP
+------------------------------
+
+From the repository root:
+
+    node tools/build-web.js
+    node tools/build-desktop.js
+    cd desktop
+    npm ci
+    npx electron-builder --win --publish never
+
+Produces, in desktop\dist\ :
+
+    Rev2Rev-0.1.0-setup.exe    about 135 MB - the ordinary installer,
+                               per-user, needs no administrator rights
+    Rev2Rev-0.1.0-setup.msi    about 141 MB - for IT departments deploying
+                               through Intune or group policy
+
+For a quick check without building installers - much faster, and it produces a
+runnable folder rather than a package:
+
+    npx electron-builder --win --dir --publish never
+
+Produces: desktop\dist\win-unpacked\Rev2Rev.exe
+
+To run the app straight from source without packaging anything at all:
+
+    cd desktop
+    npm start
+
+
+THINGS THAT WILL LOOK LIKE ERRORS BUT ARE NOT
+---------------------------------------------
+
+"no code signing certificate configured, signing is skipped"
+    Expected. The builds are not code-signed. When you run the installer,
+    Windows SmartScreen shows a blue "Windows protected your PC" panel:
+    choose "More info", then "Run anyway". This is normal for software from a
+    small publisher and will stop once a code-signing certificate is in place.
+
+"duplicate dependency references  dependencies=["@napi-rs/canvas@1.2.1"]"
+    Expected. The engine and the app both declare it; electron-builder is
+    telling you it noticed, not that anything is wrong.
+
+"downloaded  label=electron progress=100%"
+    First run only. Electron is cached in your user profile afterwards.
+
+Always pass --publish never when running electron-builder by hand. Without it,
+electron-builder may detect a CI-like environment and try to publish a release.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+
+"npm ci can only install packages when your package.json and
+package-lock.json are in sync"
+    You are in the wrong folder, or the clone is incomplete. Confirm you are
+    in the folder containing package.json.
+
+Tests fail with missing PDF files
+    You skipped step 3. Run "npm run fixtures".
+
+electron-builder fails with "Invalid configuration object"
+    Something in desktop/package.json's "build" section is not a valid key for
+    this version of electron-builder. It fails before packaging starts, so
+    nothing is half-built. Check the key it names against the electron-builder
+    documentation for version 26.
+
+A very long path error
+    Clone to a short path such as C:\src\rev2rev. Windows still has a 260
+    character path limit in places, and Electron's own file tree is deep.
+
+
+WHAT EACH FOLDER IS
+
+    bin\            the command line entry point
+    src\            the comparison engine
+    web\            generated - the browser app
+    site\           generated - the published website
+    desktop\        the Electron wrapper; desktop\dist\ holds the installers
+    site-src\       the website's pages and stylesheet, hand-written
+    tools\          the build scripts
+    test\           the test suite and the generated fixtures
+    brand\          the icon, as PNG and SVG
+
+Anything listed as "generated" is rebuilt from source by the commands above
+and is not stored in the repository.
