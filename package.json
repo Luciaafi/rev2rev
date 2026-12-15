@@ -1,6 +1,6 @@
 {
   "name": "rev2rev",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local revision comparison for engineering drawings (PDF)",
   "scripts": {
     "test": "node test/run-tests.js",
@@ -20,7 +20,7 @@
     "offline"
   ],
   "author": "",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",

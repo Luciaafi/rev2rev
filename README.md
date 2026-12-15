@@ -241,4 +241,15 @@ Layout:
 | `src/report.js` | the HTML viewer |
 | `src/annotate.js` | the marked-up PDF |
 
-MIT.
+## Licence
+
+Dual-licensed: **GNU AGPL-3.0-only**, or a **commercial licence** for $59 once
+per seat that releases you from the AGPL's obligations. Both give you the same
+software.
+
+The hosted browser version at https://rev2rev.com is free for anyone to use for
+any purpose, commercial work included, with no AGPL obligation.
+
+Full detail, including which one applies to you and the licence history, is in
+[LICENSING.md](LICENSING.md). Versions up to 0.1.x were MIT; that grant stands
+for anyone who took a copy then.

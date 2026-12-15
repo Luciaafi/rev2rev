@@ -1,13 +1,13 @@
 {
   "name": "rev2rev-desktop",
   "productName": "Rev2Rev",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Compare two revisions of an engineering drawing, on your own machine",
   "author": "Rev2Rev",
   "homepage": "https://rev2rev.com",
   "type": "module",
   "main": "main.js",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "private": true,
   "scripts": {
     "start": "electron .",
