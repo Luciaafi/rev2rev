@@ -3,6 +3,7 @@
   "productName": "Rev2Rev",
   "version": "0.1.0",
   "description": "Compare two revisions of an engineering drawing, on your own machine",
+  "author": "Rev2Rev",
   "type": "module",
   "main": "main.js",
   "license": "MIT",
@@ -10,6 +11,9 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux",
     "dir": "electron-builder --win --dir"
   },
   "dependencies": {
@@ -41,7 +45,15 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "msi",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.png",
@@ -55,6 +67,41 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Rev2Rev",
       "uninstallDisplayName": "Rev2Rev"
+    },
+    "msi": {
+      "oneClick": false,
+      "perMachine": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Rev2Rev"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "artifactName": "Rev2Rev-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Rev2Rev ${version}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics",
+      "icon": "build/icon.png",
+      "maintainer": "Rev2Rev <noreply@rev2rev.com>",
+      "synopsis": "Revision comparison for engineering drawings",
+      "artifactName": "Rev2Rev-${version}-${arch}.${ext}"
     }
   }
 }

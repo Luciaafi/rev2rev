@@ -1,0 +1,79 @@
+# Build the desktop app for every platform.
+#
+# Run by hand, from the Actions tab, because these are the paid builds: there
+# is no reason to produce 400 MB of installers on every push. The tests run
+# first on each platform, so a build is never published from a tree that fails.
+#
+# Nothing here is signed. On Windows that means SmartScreen warns on first run;
+# on macOS, Gatekeeper refuses until the user right-clicks → Open. Signing
+# needs a Windows code-signing certificate and an Apple Developer account, and
+# can be added later without changing anything else in this file.
+#
+# NOTE: this repository is public, and workflow artifacts can be downloaded by
+# anyone who can read it. See the "Distribution" note in README.md.
+name: Desktop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+            name: windows
+          - os: macos-latest
+            platform: mac
+            name: macos
+          - os: ubuntu-latest
+            platform: linux
+            name: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the engine's dependencies
+        run: npm ci
+      # The worked example's drawings are generated, not committed.
+      - name: Generate the example drawings
+        run: npm run fixtures
+      - name: Test the engine
+        run: npm test
+
+      - name: Assemble the app
+        run: node tools/build-web.js && node tools/build-desktop.js
+
+      - name: Install the app's dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Package
+        working-directory: desktop
+        run: npx electron-builder --${{ matrix.platform }}
+
+      - name: What was built
+        shell: bash
+        working-directory: desktop
+        run: ls -lh dist/ | grep -v '^total' || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rev2rev-${{ matrix.name }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.msi
+            desktop/dist/*.dmg
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
