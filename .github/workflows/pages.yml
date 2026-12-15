@@ -33,7 +33,11 @@ jobs:
       # The example drawings are generated, not committed.
       - run: npm run fixtures
       - run: npm test
+      # Not a secret: Ahrefs' data key is public by design, and is visible in
+      # the HTML of the two pages that carry it.
       - run: npm run build:site
+        env:
+          REV2REV_AHREFS_KEY: dnKyCtfmCAoOvUl/+qNCEQ
       # Fail loudly rather than serve a page that reaches out to Google Fonts.
       - name: Check the site asks for nothing off-origin
         run: |
@@ -51,6 +55,15 @@ jobs:
             echo "::error::a template slot was left unfilled"
             exit 1
           fi
+          # The page that reads drawings, and the page that promises it does
+          # not track you, must never carry a tracker. This is the whole
+          # product claim, so it is checked rather than trusted.
+          for p in index.html privacy/index.html 404.html; do
+            if grep -q "analytics.ahrefs.com" "site/$p"; then
+              echo "::error::site/$p must not carry analytics"
+              exit 1
+            fi
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

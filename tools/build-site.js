@@ -133,18 +133,29 @@ const bootHash = "sha256-" + crypto.createHash("sha256").update(BOOT, "utf8").di
 // to do. connect-src is the line that matters: no origin is listed, so a fetch
 // to anywhere — this site included — is refused by the browser. The page only
 // ever reads files the visitor hands it.
-const CSP =
+const AHREFS = "https://analytics.ahrefs.com";
+const policy = (analytics) =>
   "default-src 'none'; " +
-  `script-src 'self' '${bootHash}' 'wasm-unsafe-eval' blob:; ` +
+  `script-src 'self' '${bootHash}' 'wasm-unsafe-eval' blob:${analytics ? " " + AHREFS : ""}; ` +
   "worker-src 'self' blob:; " +
   "style-src 'self' 'unsafe-inline'; " +
   "font-src 'self'; " +
   "img-src 'self' blob: data:; " +
-  "connect-src 'self' blob: data:; " +
+  `connect-src 'self' blob: data:${analytics ? " " + AHREFS : ""}; ` +
   "base-uri 'none'; " +
   "form-action 'none'";
+
+const CSP = policy(false);
 // frame-ancestors is ignored in a <meta> element; it only works as a header.
 const CSP_HEADER = CSP + "; frame-ancestors 'none'";
+
+// Cookieless page-view analytics, and only where a buying decision is made.
+// Never on the home page: that is where a visitor drops a drawing, and the
+// promise there is an empty network tab. Never on the privacy page either.
+const wa = flag("--analytics", process.env.REV2REV_AHREFS_KEY || "");
+const waTag = wa
+  ? `<script src="${AHREFS}/analytics.js" data-key="${wa}" defer></script>`
+  : "";
 
 const BUY = buy
   ? { buyhref: buy, buylabel: "Buy the desktop app", buyclass: "" }
@@ -167,8 +178,9 @@ function fill(text, vars) {
  * One page. `depth` is how far it sits below the root, which decides every
  * relative link and asset path on it.
  */
-function page({ out, body, title, description, depth = 0, app = false }) {
+function page({ out, body, title, description, depth = 0, app = false, analytics = false }) {
   const up = "../".repeat(depth);
+  const tracked = analytics && !!waTag;
   const vars = {
     root: up,
     path: out === "index.html" ? "" : path.dirname(out) + "/",
@@ -177,7 +189,7 @@ function page({ out, body, title, description, depth = 0, app = false }) {
     year: String(new Date().getFullYear()),
     htmlattr: app ? ' data-app="1"' : "",
     head:
-      `<meta http-equiv="Content-Security-Policy" content="${CSP}">\n` +
+      `<meta http-equiv="Content-Security-Policy" content="${policy(tracked)}">\n` +
       `<script>${BOOT}</script>\n` +
       `<style>\n${faceRules(up)}\n</style>\n` +
       // Every page gets the app's stylesheet, not just the one carrying the
@@ -186,9 +198,15 @@ function page({ out, body, title, description, depth = 0, app = false }) {
       `<style>\n${appCss}\n${siteCss}</style>`,
     // The home page's script is the application; everywhere else only the
     // theme toggle needs wiring up.
-    scripts: app
-      ? `<script type="module" src="${up}app.js"></script>`
-      : `<script type="module" src="${up}site.js"></script>`,
+    scripts:
+      (app
+        ? `<script type="module" src="${up}app.js"></script>`
+        : `<script type="module" src="${up}site.js"></script>`) + (tracked ? "\n" + waTag : ""),
+    // The footer says what is true of the page it is on, so the one line is
+    // never a claim the page beside it breaks.
+    footnote: tracked
+      ? "Cookieless analytics on this page: page views only, no cookies, no personal data."
+      : "No analytics, no cookies, no trackers. This page sets nothing and sends nothing.",
     content: fill(body, { app: appMain.replace("<main>", '<span id="try"></span>\n<main id="main">'), root: up, ...BUY, ...CONTACT }),
     ...BUY,
     ...CONTACT,
@@ -224,6 +242,7 @@ page({
   title: "Pricing — Rev2Rev",
   description: DESC.pricing,
   depth: 1,
+  analytics: true,
 });
 page({
   out: "desktop/index.html",
@@ -231,6 +250,7 @@ page({
   title: "Desktop app — Rev2Rev",
   description: DESC.desktop,
   depth: 1,
+  analytics: true,
 });
 page({
   out: "privacy/index.html",
@@ -264,6 +284,12 @@ write(
     "  Referrer-Policy: no-referrer",
     "  Cross-Origin-Opener-Policy: same-origin",
     "",
+    // The two pages that carry analytics need the origin allowed; the rest,
+    // the tool included, keep the policy above with no external origin at all.
+    ...(waTag
+      ? ["/pricing/*", `  Content-Security-Policy: ${policy(true)}; frame-ancestors 'none'`, "",
+         "/desktop/*", `  Content-Security-Policy: ${policy(true)}; frame-ancestors 'none'`, ""]
+      : []),
     "/vendor/wasm/*.wasm",
     "  Content-Type: application/wasm",
     "",
@@ -287,6 +313,6 @@ const mb = (bytes / 1024 / 1024).toFixed(2);
 process.stdout.write(
   `site/ built: ${files} files, ${mb} MB, 4 pages + 404` +
     `, ${kept.length ? "fonts carried with it" : "system fonts"}` +
-    `, checkout ${buy ? "live" : "not set"}, contact ${contact ? "set" : "not set"}` +
+    `, checkout ${buy ? "live" : "not set"}, contact ${contact ? "set" : "not set"}, analytics ${wa ? "pricing+desktop" : "off"}` +
     `${domain ? `, for ${domain}` : ""}\n`,
 );
