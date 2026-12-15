@@ -46,7 +46,8 @@
           <div class="kind">Buy the installer</div>
           <p class="who">Ready to run in a couple of minutes</p>
           <div class="cost"><span class="amount">&euro;69</span><span class="per">once, per seat</span></div>
-          <p class="terms">Windows installer, per-user, no administrator rights needed.</p>
+          <p class="terms">Windows, macOS and Linux. One licence covers every
+            build &mdash; you are not buying a platform, you are buying the app.</p>
           <a class="btn primary{{buyclass}}" href="{{buyhref}}">{{buylabel}}</a>
           <ul class="ticks">
             <li>Nothing to configure</li>
@@ -76,21 +77,35 @@
       <div class="eyebrow">What you need</div>
       <h2>System requirements</h2>
       <ul>
-        <li>Windows 10 or 11, 64-bit. The installer is per-user, so it does not
-          need administrator rights.</li>
+        <li><b>Windows 10 or 11, 64-bit.</b> Two builds: the ordinary installer,
+          which is per-user and needs no administrator rights, and an MSI for IT
+          departments deploying through Intune or group policy.</li>
+        <li><b>macOS,</b> Apple Silicon or Intel, as a disk image.</li>
+        <li><b>Linux,</b> as an AppImage that runs anywhere, or a .deb for
+          Debian and Ubuntu.</li>
         <li>About 400 MB of disk space once installed.</li>
         <li>4 GB of memory is comfortable for A3 and A1 sheets. A dense A0 at
           full detail can reach 1.4 GB while it works, so give it 8 GB if that
           is your normal paper size.</li>
         <li>No internet connection, ever &mdash; not to install, not to run.</li>
       </ul>
-      <h2>Not on Windows?</h2>
-      <p>The browser version does the same comparison on any modern browser, on
+      <h2>Opening it the first time</h2>
+      <p>The builds are not yet code-signed, and you should know that before you
+        pay rather than after. On Windows, SmartScreen shows a blue
+        &ldquo;unrecognised app&rdquo; panel the first time: choose <b>More
+        info</b>, then <b>Run anyway</b>. On macOS, Gatekeeper refuses a
+        double-click, so right-click the app and choose <b>Open</b> instead, once.
+        Linux needs neither.</p>
+      <p>This is normal for software from a small publisher and has no bearing on
+        what the app does. Signing is a certificate, not a rebuild &mdash; a
+        Windows code-signing certificate and an Apple Developer account &mdash;
+        and the warnings disappear when those are in place.</p>
+
+      <h2>Prefer not to install anything?</h2>
+      <p>The browser version does the same comparison on any modern browser and
         any operating system, and costs nothing. There is also a command line
         tool that runs anywhere Node 20 runs and writes the same report, PDF and
-        CSV. If you need a packaged macOS or Linux build, say so &mdash; the
-        application is Electron and the engine is plain Node, so it is a matter
-        of priority rather than difficulty.</p>
+        CSV.</p>
     </div>
   </section>
 
