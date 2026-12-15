@@ -29,7 +29,7 @@
   "build": {
     "appId": "uk.rev2rev.app",
     "productName": "Rev2Rev",
-    "copyright": "Copyright © 2026 Lyudmyla Tsotsorina",
+    "copyright": "Copyright © 2026 PE Tsotsorina Lyudmyla Vasylivna",
     "directories": {
       "output": "dist"
     },

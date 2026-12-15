@@ -38,6 +38,14 @@ jobs:
       - run: npm run build:site
         env:
           REV2REV_AHREFS_KEY: dnKyCtfmCAoOvUl/+qNCEQ
+          # The selling entity and its law, as the terms page must state them.
+          # Paddle's domain review checks this name against the one on the
+          # Paddle account, so the spelling here is the registered Latin one
+          # and is not to be "tidied up".
+          REV2REV_SELLER: >-
+            Rev2Rev is sold by PE Tsotsorina Lyudmyla Vasylivna, a sole
+            proprietor registered in Ukraine.
+          REV2REV_LAW: Ukraine
       # Fail loudly rather than serve a page that reaches out to Google Fonts.
       - name: Check the site asks for nothing off-origin
         run: |

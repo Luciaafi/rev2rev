@@ -1,6 +1,6 @@
 # Licensing
 
-Copyright © 2026 Lyudmyla Tsotsorina (ФОП Цоцоріна Людмила Василівна), a sole
+Copyright © 2026 PE Tsotsorina Lyudmyla Vasylivna (ФОП Цоцоріна Людмила Василівна), a sole
 proprietor registered in Ukraine, who holds all copyright in Rev2Rev and is the
 only party able to grant a commercial licence to it.
 
