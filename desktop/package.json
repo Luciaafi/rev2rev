@@ -102,9 +102,7 @@
       "icon": "build/icon.png",
       "maintainer": "Rev2Rev <noreply@rev2rev.com>",
       "synopsis": "Revision comparison for engineering drawings",
-      "artifactName": "Rev2Rev-${version}-${arch}.${ext}",
-      "desktopName": "rev2rev.desktop",
-      "syncDesktopName": true
+      "artifactName": "Rev2Rev-${version}-${arch}.${ext}"
     }
   }
 }
