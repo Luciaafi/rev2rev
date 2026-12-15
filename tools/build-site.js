@@ -187,21 +187,28 @@ for (const [from, to] of [
 
 // The home page's illustrations: the interface cut out of the section mockups
 // by tools/build-shots.js, WebP with a PNG behind it. Committed, like the
-// rasters above, so a deploy needs no encoder. Missing is an error rather than
-// a shrug: the page references them by name, and a broken image on the page
-// that sells the thing is worse than a build that stops.
+// rasters above, so a deploy needs no encoder.
+//
+// Which ones ship is read out of the pages rather than listed here, because
+// build-shots.js keeps a cut of every mockup whether the site uses it or not.
+// A name the pages ask for and the folder has not got is an error: a broken
+// picture on the page that sells the thing is worse than a build that stops.
 {
   const from = path.join(src, "shots", "web");
-  const want = ["catches", "views", "close-up", "table"].flatMap((n) => [
-    `${n}.webp`,
-    `${n}.png`,
-  ]);
-  const missing = want.filter((n) => !fs.existsSync(path.join(from, n)));
+  const want = new Set();
+  for (const page of fs.readdirSync(src))
+    if (page.endsWith(".html"))
+      for (const m of fs
+        .readFileSync(path.join(src, page), "utf8")
+        .matchAll(/shots\/([A-Za-z0-9._-]+\.(?:webp|png))/g))
+        want.add(m[1]);
+  const missing = [...want].filter((n) => !fs.existsSync(path.join(from, n)));
   if (missing.length)
     throw new Error(
-      `missing site-src/shots/web/{${missing.join(",")}} — run build-shots.js`,
+      `the pages ask for site-src/shots/web/{${missing.join(",")}}, which is ` +
+        `not there — run build-shots.js`,
     );
-  fs.mkdirSync(path.join(site, "shots"), { recursive: true });
+  if (want.size) fs.mkdirSync(path.join(site, "shots"), { recursive: true });
   for (const name of want) {
     const to = path.join(site, "shots", name);
     fs.copyFileSync(path.join(from, name), to);
