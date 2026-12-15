@@ -167,6 +167,8 @@ a.btn { text-decoration: none; }
 .note-card { border: 1px solid var(--line); border-radius: var(--r-card); padding: 26px 28px; margin-top: 24px; }
 .note-card h3 { margin-bottom: 8px; }
 .note-card p { color: var(--muted); font-size: 15px; margin: 0; }
+/* A second paragraph needs the gap; a lone one must not add trailing space. */
+.note-card p + p { margin-top: 12px; }
 
 /* ---- questions ------------------------------------------------------------ */
 .qa { border-top: 1px solid var(--line); }

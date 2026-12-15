@@ -56,6 +56,13 @@ const contact = flag("--contact", process.env.REV2REV_CONTACT || "");
 // legal entity and a governing law on it. Neither can be invented here, so
 // until they are supplied the page says they are outstanding — which is true,
 // and consistent with a checkout that is not open yet.
+// The public repository. The site says the licence is MIT and that you may
+// build it yourself; without this it says so with nowhere to go, which is a
+// dead end next to a price rather than candour.
+const repo = flag(
+  "--repo",
+  process.env.REV2REV_REPO || "https://github.com/Luciaafi/rev2rev",
+);
 const seller = flag("--seller", process.env.REV2REV_SELLER || "");
 const law = flag("--law", process.env.REV2REV_LAW || "");
 
@@ -245,6 +252,11 @@ const esc = (s) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
   );
 
+const REPO = {
+  repo: esc(repo),
+  repofoot: repo ? `<a href="${esc(repo)}">Source</a>` : "",
+};
+
 const SELLER = {
   sellerblock: seller
     ? `<p>${esc(seller)}</p>`
@@ -326,10 +338,12 @@ function page({
       ...BUY,
       ...CONTACT,
       ...SELLER,
+      ...REPO,
     }),
     ...BUY,
     ...CONTACT,
     ...SELLER,
+    ...REPO,
   };
   write(out, fill(layout, vars));
   if (out !== "404.html") pages++;
