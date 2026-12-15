@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "description": "Compare two revisions of an engineering drawing, on your own machine",
   "author": "Rev2Rev",
+  "homepage": "https://rev2rev.com",
   "type": "module",
   "main": "main.js",
   "license": "MIT",
@@ -101,7 +102,9 @@
       "icon": "build/icon.png",
       "maintainer": "Rev2Rev <noreply@rev2rev.com>",
       "synopsis": "Revision comparison for engineering drawings",
-      "artifactName": "Rev2Rev-${version}-${arch}.${ext}"
+      "artifactName": "Rev2Rev-${version}-${arch}.${ext}",
+      "desktopName": "rev2rev.desktop",
+      "syncDesktopName": true
     }
   }
 }

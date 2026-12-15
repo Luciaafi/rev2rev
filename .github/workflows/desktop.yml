@@ -59,7 +59,10 @@ jobs:
 
       - name: Package
         working-directory: desktop
-        run: npx electron-builder --${{ matrix.platform }}
+        # --publish never, explicitly: electron-builder otherwise detects CI and
+        # would try to publish. These are the paid builds and must not end up in
+        # a public release.
+        run: npx electron-builder --${{ matrix.platform }} --publish never
 
       - name: What was built
         shell: bash
