@@ -34,6 +34,14 @@ import { fileURLToPath } from "url";
 
 app.disableHardwareAcceleration();
 
+// Piping this into head, or closing the terminal mid-run, shuts stdout before
+// the last line is written. Electron turns the resulting EPIPE into an uncaught
+// exception and puts a dialog on the screen, which for a script whose whole job
+// is to take pictures of a window is a poor way to end.
+process.stdout.on("error", (e) => {
+  if (e.code !== "EPIPE") throw e;
+});
+
 const argv = process.argv.slice(2);
 const flag = (name, fallback) => {
   const i = argv.indexOf(`--${name}`);
