@@ -46,6 +46,10 @@ jobs:
             Rev2Rev is sold by PE Tsotsorina Lyudmyla Vasylivna, a sole
             proprietor registered in Ukraine.
           REV2REV_LAW: Ukraine
+          # The address shown on pricing, privacy, terms and refunds, and in
+          # every page's footer. Asking for a refund depends on it, so the
+          # build is checked below rather than trusted to have it set.
+          REV2REV_CONTACT: admakesperfect@gmail.com
       # Fail loudly rather than serve a page that reaches out to Google Fonts.
       - name: Check the site asks for nothing off-origin
         run: |
@@ -85,6 +89,15 @@ jobs:
           done
           grep -qi "30 days" site/refunds/index.html || {
             echo "::error::the refund policy must state its window"; exit 1; }
+          # A contact address that never got set falls back to a placeholder
+          # sentence, which looks fine and leaves nobody to write to.
+          if grep -rq "being set up and will appear here" site/; then
+            echo "::error::a page shipped without the contact address"; exit 1; fi
+          for p in pricing/index.html privacy/index.html terms/index.html \
+                   refunds/index.html; do
+            grep -q 'href="mailto:' "site/$p" || {
+              echo "::error::site/$p has no contact address"; exit 1; }
+          done
           # Each page gets exactly one H1, a social card and a description a
           # search result will not cut in half. A crawler found all three
           # missing once; these keep them from going missing again.
