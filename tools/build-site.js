@@ -185,22 +185,46 @@ for (const [from, to] of [
   files++;
 }
 
-// The demo film and its poster, only when one is published. Both are checked
-// rather than assumed: a missing poster would leave a black rectangle, and a
-// missing film a control strip that does nothing when pressed.
+// The demo film and its poster, only when one is published.
+//
+// --video names a base name, not a file, because the film ships twice. VP9 in
+// WebM is offered first: re-encoding this material as H.264 in the browser
+// smears the drawing text and blocks the flat backgrounds, where VP9 at two
+// thirds the bitrate comes out clean. The MP4 stays behind it for players that
+// will not take WebM. A browser picks the first <source> it can decode, so the
+// order is the whole mechanism.
+//
+// The poster is required: without it the frame is black until play is pressed.
+const videoSources = [];
 if (video) {
-  const poster = video.replace(/\.[^.]+$/, "") + "-poster.jpg";
+  const base = video.replace(/\.(mp4|webm)$/i, "");
+  const poster = `${base}-poster.jpg`;
   fs.mkdirSync(path.join(site, "video"), { recursive: true });
-  for (const name of [video, poster]) {
-    const from = path.join(src, "video", name);
-    if (!fs.existsSync(from))
-      throw new Error(
-        `missing ${from} — --video names the film in site-src/video/, and needs ${poster} beside it`,
-      );
-    fs.copyFileSync(from, path.join(site, "video", name));
+  const copy = (name) => {
+    fs.copyFileSync(
+      path.join(src, "video", name),
+      path.join(site, "video", name),
+    );
     bytes += fs.statSync(path.join(site, "video", name)).size;
     files++;
+  };
+  for (const [ext, type] of [
+    ["webm", "video/webm"],
+    ["mp4", "video/mp4"],
+  ]) {
+    if (!fs.existsSync(path.join(src, "video", `${base}.${ext}`))) continue;
+    copy(`${base}.${ext}`);
+    videoSources.push({ file: `${base}.${ext}`, type });
   }
+  if (!videoSources.length)
+    throw new Error(
+      `no ${base}.webm or ${base}.mp4 in site-src/video/ — --video names the film without its extension`,
+    );
+  if (!fs.existsSync(path.join(src, "video", poster)))
+    throw new Error(
+      `missing site-src/video/${poster} — the film needs a poster frame beside it`,
+    );
+  copy(poster);
 }
 
 // Chosen before the first paint, so a dark-theme visitor never sees a white
@@ -317,8 +341,13 @@ const VIDEO = {
       "    </div>\n" +
       '    <figure class="film">\n' +
       `      <video controls preload="none" playsinline width="1920" height="1080"\n` +
-      `             poster="video/${esc(video.replace(/\.[^.]+$/, ""))}-poster.jpg">\n` +
-      `        <source src="video/${esc(video)}" type="video/mp4">\n` +
+      `             poster="video/${esc(video.replace(/\.(mp4|webm)$/i, ""))}-poster.jpg">\n` +
+      videoSources
+        .map(
+          (s) =>
+            `        <source src="video/${esc(s.file)}" type="${s.type}">\n`,
+        )
+        .join("") +
       "        <p>Your browser cannot play this film. Everything it shows is on this page in words.</p>\n" +
       "      </video>\n" +
       "      <figcaption>Two revisions in, a checked change list out. No sound.</figcaption>\n" +
