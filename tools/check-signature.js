@@ -7,8 +7,8 @@
  * Run it on every installer before it goes to a customer. Four things go
  * wrong quietly here, and none of them are visible by looking at the file:
  *
- *  - Not signed at all, because the token was not plugged in and the build
- *    carried on without it.
+ *  - Not signed at all, because no signing session was open and the build
+ *    carried on without one.
  *  - Signed but not timestamped. A signature without a timestamp stops
  *    verifying the day the certificate expires, so installers already in
  *    circulation start warning again, years later, for no visible reason.

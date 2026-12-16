@@ -6,7 +6,8 @@ up the way it is.
 
 Nothing here is secret. A certificate thumbprint is public, it is part of
 every signature. What is not in this repository is the certificate itself,
-which lives on a hardware token, and cannot be copied off it by design.
+which lives in the issuer's hardware security module, and cannot be copied
+out of it by design.
 
 ## What signing does and does not fix
 
@@ -37,23 +38,37 @@ In practice that is one of:
 
 - a USB token the certificate authority ships, which means signing happens on
   a machine with the token physically plugged in, or
-- a cloud HSM the authority hosts, which can be driven from CI over an API,
-  for a subscription on top of the certificate.
+- a cloud HSM the authority hosts, reached through a desktop client that
+  presents the certificate to Windows as if it were a local smart card.
 
-This project uses the token. The desktop build is run by hand from the
-Actions tab anyway, so there is no pipeline that needs to sign unattended,
-and the token costs nothing per month.
+This project uses the cloud HSM. It is cheaper than a token once the token's
+own price and delivery are counted, there is nothing to post, lose, or
+replace, and signing still happens on a machine here rather than in CI.
 
-Do not use a certificate sold for open source signing. Those are licensed for
-non-commercial use and write "Open Source Developer" into the subject, which
-is not what a paid application should be claiming.
+Do not use a certificate sold for open source signing, however well this
+project appears to qualify. Those put the phrase "Open Source Developer" into
+both the common name and the organisation field, so that is the publisher
+Windows would show, and the issuer revokes the certificate if it finds it
+signing software that is distributed commercially. The desktop app is sold,
+so that rules it out whatever the source licence says.
+
+### Certificates now expire in about fifteen months
+
+CA/Browser Forum ballot CSC-31 capped a single code signing certificate at
+459 days from 27 February 2026. A two or three year purchase is still sold,
+but it is delivered as a sequence of reissues rather than one long
+certificate, so expect to reissue roughly annually whatever term is bought.
+Buy the longest term for the price, not for continuity: the certificate
+changes either way, and `tools/check-signature.js` warns once the current one
+is inside thirty days of expiry.
 
 ## Prerequisites, once
 
-1. **The token's middleware.** Whatever driver the certificate authority
-   ships with the token, usually SafeNet Authentication Client. Once it is
-   installed and the token is plugged in, the certificate appears in the
-   current user's `My` certificate store and `signtool` can find it.
+1. **The issuer's desktop client,** and its phone app if it uses one for the
+   second factor. Once it is installed and a session is open, the certificate
+   appears in the current user's `My` certificate store and `signtool` finds
+   it like any other. A session times out, so open one immediately before
+   building rather than an hour earlier.
 
 2. **Windows SDK signing tools.** `signtool.exe` is not on this machine by
    default. Install the Windows SDK and select only *Windows SDK Signing
@@ -88,10 +103,14 @@ npx electron-builder --win \
   -c.win.signtoolOptions.signingHashAlgorithms=sha256
 ```
 
-The token will ask for its PIN. It asks once per file signed unless the
-middleware is set to keep a single logon for the session, which is worth
-turning on: electron-builder signs the application executable, the NSIS
-installer and the MSI separately.
+Expect a PIN prompt. It comes once per file signed unless the client is set
+to hold a single logon for the session, which is worth turning on:
+electron-builder signs the application executable, the NSIS installer and the
+MSI separately, so that is three prompts a build, not one.
+
+Cloud certificates are usually sold with a monthly signature allowance. Three
+signatures a build will not trouble it, but a loop that rebuilds repeatedly
+can, so do not leave a signed build running in a watch task.
 
 Timestamping is on by default, against DigiCert's server. Leave it on. A
 signature without a timestamp stops verifying the day the certificate
@@ -111,4 +130,4 @@ Windows will not trust, a certificate close to expiry, or an MSI whose
 
 Run it on the files you are about to send, not on the files you built an hour
 ago, and never skip it because the build printed no errors. electron-builder
-will happily produce an unsigned installer if the token was not plugged in.
+will happily produce an unsigned installer if no signing session was open.
