@@ -9,6 +9,7 @@
     "build:site": "node tools/build-web.js && node tools/build-site.js",
     "build:desktop": "node tools/build-web.js && node tools/build-desktop.js",
     "build:shots": "node tools/build-shots.js",
+    "check:signature": "node tools/check-signature.js --all",
     "capture:views": "cd desktop && npx --no-install electron ../tools/capture-views.js --pick 7 --zoom-out 1.7 --width 1460"
   },
   "keywords": [

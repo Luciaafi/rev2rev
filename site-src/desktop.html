@@ -104,10 +104,13 @@
         info</b>, then <b>Run anyway</b>. On macOS, Gatekeeper refuses a
         double-click, so right-click the app and choose <b>Open</b> instead, once.
         Linux needs neither.</p>
-      <p>This is normal for software from a small publisher and has no bearing on
-        what the app does. Signing is a certificate, not a rebuild. A Windows
-        code-signing certificate and an Apple Developer account, and the
-        warnings go away.</p>
+      <p>This is normal for software from a small publisher and has no bearing
+        on what the app does. Signing is a certificate, not a rebuild, and one
+        is being sorted. On macOS a signed and notarised build drops the
+        warning outright. On Windows it puts a named publisher in the prompt
+        instead of &ldquo;unrecognised app&rdquo;, and the warning itself fades
+        as installs add up, because Microsoft scores reputation per certificate
+        rather than per product.</p>
 
       <h2>Or build it yourself</h2>
       <p>Rev2Rev is <a href="{{repo}}">open source under the AGPL</a>, the

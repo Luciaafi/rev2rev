@@ -4,10 +4,11 @@
 # is no reason to produce 400 MB of installers on every push. The tests run
 # first on each platform, so a build is never published from a tree that fails.
 #
-# Nothing here is signed. On Windows that means SmartScreen warns on first run;
-# on macOS, Gatekeeper refuses until the user right-clicks → Open. Signing
-# needs a Windows code-signing certificate and an Apple Developer account, and
-# can be added later without changing anything else in this file.
+# Nothing built here is signed, and that is deliberate rather than pending.
+# The Windows certificate lives on a hardware token, which cannot be plugged
+# into a hosted runner, so the Windows installers are signed afterwards on a
+# machine that has it. See SIGNING.md. Anything downloaded from this workflow
+# is therefore unsigned and is not what a customer should receive.
 #
 # NOTE: this repository is public, and workflow artifacts can be downloaded by
 # anyone who can read it. See the "Distribution" note in README.md.
