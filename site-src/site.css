@@ -323,8 +323,9 @@ a.btn {
 .sample .elided {
   color: #6b7085;
 }
-/* What the block is, under it: which part of the output, and what the mark in
-   front of the sheet name means, neither of which a reader can guess. */
+/* A note under a block, in the quieter voice: what the reader is looking at,
+   or the caveat the block itself cannot carry. The alternatives pages use it
+   under their pricing tables. */
 .sample-note {
   color: var(--muted);
   font-size: 13.5px;
