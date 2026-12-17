@@ -369,7 +369,7 @@ const VIDEO = {
       '  <div class="in">\n' +
       '    <div class="head">\n' +
       '      <div class="eyebrow">See it run</div>\n' +
-      "      <h2>Fifty seconds, start to finish</h2>\n" +
+      "      <h2>Push the play button for a 50-second demo video</h2>\n" +
       "    </div>\n" +
       '    <figure class="film">\n' +
       `      <video controls preload="none" playsinline width="1920" height="1080"\n` +
@@ -382,7 +382,8 @@ const VIDEO = {
         .join("") +
       "        <p>Your browser cannot play this film. Everything it shows is on this page in words.</p>\n" +
       "      </video>\n" +
-      "      <figcaption>Two revisions in, a checked change list out. No sound.</figcaption>\n" +
+      "      <figcaption>Just a heads up - your speaker is fine, that&rsquo;s a\n" +
+      "        silent video cause I don&rsquo;t like the loud ones.</figcaption>\n" +
       "    </figure>\n" +
       "  </div>\n" +
       "</section>"
