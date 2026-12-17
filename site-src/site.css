@@ -811,20 +811,3 @@ body.app-on main {
 .views-key .ticks {
   margin: 0;
 }
-
-/* TEMPORARY: KarmaLinks domain verification, added 2026-12-17. Ordinary muted
-   text, deliberately not hidden: a link styled invisible to people but left
-   readable by crawlers is what Google calls hidden text and links. Remove this
-   block together with the markup in home.html once the check has passed. */
-.verify-note {
-  margin: 34px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-.verify-note a {
-  color: var(--muted);
-  text-underline-offset: 2px;
-}
-.verify-note a:hover {
-  color: var(--ink);
-}
