@@ -11,7 +11,7 @@
     "build:shots": "node tools/build-shots.js",
     "build:video": "node tools/build-video.js",
     "check:signature": "node tools/check-signature.js --all",
-    "capture:views": "cd desktop && npx --no-install electron ../tools/capture-views.js --pick 7 --zoom-out 1.7 --width 1460"
+    "capture:views": "cd desktop && npx --no-install electron ../tools/capture-views.js --pick 7 --zoom-out 1.7 --width 1459 --height 952 --scale 2"
   },
   "keywords": [
     "pdf",

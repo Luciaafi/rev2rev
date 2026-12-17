@@ -200,7 +200,7 @@ for (const [from, to] of [
     if (page.endsWith(".html"))
       for (const m of fs
         .readFileSync(path.join(src, page), "utf8")
-        .matchAll(/shots\/([A-Za-z0-9._-]+\.(?:webp|png))/g))
+        .matchAll(/shots\/([A-Za-z0-9._@-]+\.(?:webp|png))/g))
         want.add(m[1]);
   const missing = [...want].filter((n) => !fs.existsSync(path.join(from, n)));
   if (missing.length)

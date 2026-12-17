@@ -3,7 +3,7 @@
  *
  *   cd desktop && npx --no-install electron ../tools/capture-views.js
  *       [--page ../site/index.html] [--out ../site-src/shots/views]
- *       [--theme dark] [--pick 7] [--zoom-out 1] [--width 1600] [--height 1000]
+ *       [--theme dark] [--pick 7] [--zoom-out 1] [--width 1600] [--height 1000] [--scale 2]
  *
  * `npm run capture:views` passes the framing the page actually ships.
  *
@@ -33,7 +33,7 @@
  * they are replaced, not how they are restored.
  */
 
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, screen } from "electron";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -63,6 +63,36 @@ const pick = flag("pick", "6");
 const zoomOut = +flag("zoom-out", 1);
 const width = +flag("width", 1600);
 const height = +flag("height", 1000);
+// How many device pixels to render each CSS pixel as. The frames are line art
+// shown at their CSS size, so on a 2x display a 1x capture is upscaled and the
+// strokes go ragged; rendering at 2 gives the page something to downsample.
+//
+// It is done by telling the page it is on a retina display, which is what it
+// is: the viewer sizes its canvas by window.devicePixelRatio, so the drawing
+// itself is rasterised at the higher ratio rather than merely photographed
+// larger. The CSS viewport stays width x height, so the viewer lays out and
+// fits the sheet exactly as it always did.
+//
+// --scale is the least that will do, not an instruction, because Chromium
+// cannot reliably be told what ratio to paint at from here. A zoom factor
+// changes the CSS viewport and reframes the shot. An offscreen window ignores
+// --force-device-scale-factor and always hands back a 1x bitmap, whatever
+// ratio it reports. Page.captureScreenshot would respect an emulated ratio
+// but never returns for an offscreen window, there being no surface to read.
+// And the switch on an ordinary window compounds with the desktop's own
+// scaling rather than replacing it, so asking a 200% desktop for 2 yields 4.
+//
+// What an ordinary window does do is paint at the desktop's ratio and give
+// those pixels up, so the frames come out larger than life on a scaled
+// desktop. The ratio is therefore measured off the result rather than
+// dictated, recorded in meta.json, and build-shots.js resamples from it to
+// the sizes the page serves. Any ratio at or above --scale will do; a higher
+// one only means a better downsample.
+//
+// The cost of not being offscreen is that the window's own units are not CSS
+// pixels on a scaled desktop, so the viewport is measured and corrected below
+// instead of being assumed.
+const scale = +flag("scale", 1);
 
 // The five modes, named as the page's own buttons name them.
 const MODES = ["changes", "new", "old", "overlay", "swipe"];
@@ -85,10 +115,46 @@ app.whenReady().then(async () => {
     show: false,
     width,
     height,
-    webPreferences: { offscreen: true },
+    useContentSize: true,
     backgroundColor: "#1b1d27",
   });
+
   await win.loadFile(page);
+
+  // On a scaled desktop the window's units are not CSS pixels, so asking for
+  // 1460 can yield a 723-pixel viewport. Rather than work out the conversion,
+  // measure what the page got and correct until it matches. A wrong viewport
+  // would not fail loudly, it would quietly reframe every shot.
+  const viewport = () =>
+    run(win, `({ w: window.innerWidth, h: window.innerHeight })`);
+  // A scaled desktop can only land on whole device pixels, so the viewport
+  // steps in twos and an exact match is not always reachable. Two pixels out
+  // does not move the layout; ten would.
+  const off = (v) => Math.abs(v.w - width) + Math.abs(v.h - height);
+  let vp = await viewport();
+  for (let i = 0; i < 5 && off(vp) > 0; i++) {
+    const [cw, ch] = win.getContentSize();
+    win.setContentSize(
+      Math.round((cw * width) / vp.w),
+      Math.round((ch * height) / vp.h),
+    );
+    await wait(150);
+    const next = await viewport();
+    if (off(next) >= off(vp)) break;
+    vp = next;
+  }
+  if (off(vp) > 2)
+    return fail(
+      `wanted a ${width}x${height} viewport and settled at ${vp.w}x${vp.h}`,
+    );
+
+  // capturePage takes its rectangle in the window's units, which are not CSS
+  // pixels on a scaled desktop: ask for a 1096-wide crop there and you get
+  // roughly half the page you meant, from the wrong place. The factor is
+  // measured here rather than assumed, by comparing the window's own content
+  // size with the viewport the page reports.
+  const dip = win.getContentSize()[0] / vp.w;
+  if (!Number.isFinite(dip) || dip <= 0) return fail("could not measure the window scale");
 
   const buttons = await run(
     win,
@@ -175,15 +241,23 @@ app.whenReady().then(async () => {
     console.warn("capture-views: the viewer reported no zoom level");
   console.log(
     `example compared: ${state.sheets} sheets, ${state.changes} changes, ` +
-      `viewer at ${state.hud.trim()}`,
+      `viewer at ${state.hud.trim()}  ·  stage ${state.w}x${state.h} at ${state.x},${state.y}`,
   );
-  if (state.x < 0 || state.y < 0 || state.x + state.w > width)
+  // Width only, and against the viewport the window settled on rather than
+  // the one asked for. The stage's own box ends one pixel below the viewport
+  // at every height, so a height check here would always refuse; what that
+  // last pixel actually means is that capturePage clips the final row, which
+  // is why the frames come out a pixel shorter than the stage measures.
+  if (state.x < 0 || state.y < 0 || state.x + state.w > vp.w)
     return fail(
-      `the viewer does not fit in a ${width}x${height} window — pass a larger ` +
+      `the viewer sits at ${state.x},${state.y} and is ${state.w}x${state.h}, ` +
+        `which does not fit a ${vp.w}x${vp.h} viewport — pass a larger ` +
         `--width and --height`,
     );
 
   fs.mkdirSync(out, { recursive: true });
+  let shot = 0,
+    seen = null;
   for (const m of MODES) {
     await run(
       win,
@@ -216,16 +290,61 @@ app.whenReady().then(async () => {
       if (!at.includes("%")) return fail("the swipe drag lost the viewer");
     }
 
+    // The crop is in CSS pixels; toPNG is told the ratio because it hands back
+    // the 1x representation unless asked for the one actually painted.
     const img = await win.webContents.capturePage({
-      x: state.x,
-      y: state.y,
-      width: state.w,
-      height: state.h,
+      x: Math.round(state.x * dip),
+      y: Math.round(state.y * dip),
+      width: Math.round(state.w * dip),
+      height: Math.round(state.h * dip),
     });
+    const png = img.toPNG();
     const file = path.join(out, `${m}.png`);
-    fs.writeFileSync(file, img.toPNG());
-    console.log(`  ${m.padEnd(8)} ${state.w}x${state.h}  ${file}`);
+    fs.writeFileSync(file, png);
+
+    // Read off the file's own header rather than worked out from what was
+    // asked for. Every attempt at this that silently stayed 1x read fine in
+    // the log, because the log was doing the multiplication itself.
+    const got = { w: png.readUInt32BE(16), h: png.readUInt32BE(20) };
+    // From the width, which is never clipped. The height is taken from the
+    // file too rather than from the crop that was asked for, so the clipped
+    // last row is recorded as the frames' real size instead of a size they
+    // do not have.
+    const ratio = got.w / state.w;
+    if (!Number.isInteger(ratio) || !Number.isInteger(got.h / ratio))
+      return fail(
+        `${m}.png is ${got.w}x${got.h} for a ${state.w}x${state.h} crop, ` +
+          `which is not a whole ratio`,
+      );
+    const css = { w: got.w / ratio, h: got.h / ratio };
+    if (seen && (css.w !== seen.w || css.h !== seen.h))
+      return fail(
+        `${m}.png is ${css.w}x${css.h} css where the frames before it are ` +
+          `${seen.w}x${seen.h}`,
+      );
+    seen = css;
+    if (ratio < scale)
+      return fail(
+        `${m}.png came out at ${ratio}x and the frames need at least ` +
+          `${scale}x. This desktop is scaled ${screen.getPrimaryDisplay().scaleFactor}x; ` +
+          `raise it, or run this on a high-resolution display.`,
+      );
+    if (shot && ratio !== shot)
+      return fail(`${m}.png is ${ratio}x where the frames before it are ${shot}x`);
+    shot = ratio;
+    console.log(
+      `  ${m.padEnd(8)} ${css.w}x${css.h} css  ${got.w}x${got.h} px (${ratio}x)  ${file}`,
+    );
   }
+
+  // What the frames are, for build-shots.js: the size the page lays them out
+  // at, and the ratio they were painted at. Without this the encoder would
+  // have to guess which of the two it had been handed.
+  fs.writeFileSync(
+    path.join(out, "meta.json"),
+    JSON.stringify({ css: seen, dpr: shot }, null, 2) + "\n",
+  );
+  console.log(`\n  meta.json  ${seen.w}x${seen.h} css at ${shot}x`);
 
   console.log("\nnow run: node tools/build-shots.js");
   app.quit();

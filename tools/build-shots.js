@@ -223,6 +223,14 @@ for (const shot of SHOTS) {
 // was run twice at different window sizes, and the page would jump.
 const views = path.join(dir, "views");
 if (fs.existsSync(views) && !check) {
+  const metaFile = path.join(views, "meta.json");
+  if (!fs.existsSync(metaFile))
+    throw new Error(
+      `site-src/shots/views/meta.json is missing — it records the size and ` +
+        `the ratio the frames were captured at. Re-run npm run capture:views.`,
+    );
+  const meta = JSON.parse(fs.readFileSync(metaFile, "utf8"));
+
   const frames = fs
     .readdirSync(views)
     .filter((f) => f.endsWith(".png"))
@@ -238,15 +246,40 @@ if (fs.existsSync(views) && !check) {
           `${size} — re-run capture-views.js for the whole set at one size`,
       );
     size = dim;
-    const c = createCanvas(img.width, img.height);
-    c.getContext("2d").drawImage(img, 0, 0);
-    const webp = c.toBuffer("image/webp", 82);
-    fs.writeFileSync(path.join(out, `view-${name}.webp`), webp);
-    fs.copyFileSync(path.join(views, f), path.join(out, `view-${name}.png`));
+    // Each frame is encoded twice: at the size the page lays it out, which a
+    // plain display downloads, and at twice that, which a retina display
+    // needs to keep these thin strokes from going ragged. Both are resampled
+    // from whatever ratio the capture was painted at, recorded in meta.json,
+    // so a 3x or 4x capture is used as the better source it is rather than
+    // being mistaken for the asset itself.
+    const want = (n) => ({ w: meta.css.w * n, h: meta.css.h * n });
+    if (img.width !== meta.css.w * meta.dpr || img.height !== meta.css.h * meta.dpr)
+      throw new Error(
+        `site-src/shots/views/${f} is ${dim}, but meta.json says ` +
+          `${meta.css.w}x${meta.css.h} at ${meta.dpr}x — re-run capture-views.js`,
+      );
+
+    const encode = (n, quality) => {
+      const t = want(n);
+      const c = createCanvas(t.w, t.h);
+      const cx = c.getContext("2d");
+      cx.imageSmoothingEnabled = true;
+      cx.imageSmoothingQuality = "high";
+      cx.drawImage(img, 0, 0, t.w, t.h);
+      return { canvas: c, webp: c.toBuffer("image/webp", quality), ...t };
+    };
+    const one = encode(1, 82);
+    const two = encode(2, 78);
+
+    fs.writeFileSync(path.join(out, `view-${name}.webp`), one.webp);
+    fs.writeFileSync(path.join(out, `view-${name}@2x.webp`), two.webp);
+    fs.writeFileSync(path.join(out, `view-${name}.png`), one.canvas.toBuffer("image/png"));
     console.log(
-      `view-${name.padEnd(9)} ${dim}  ${(webp.length / 1024).toFixed(0)} kB webp`,
+      `view-${name.padEnd(9)} ${one.w}x${one.h}  ` +
+        `${(one.webp.length / 1024).toFixed(0)} kB webp, ` +
+        `${(two.webp.length / 1024).toFixed(0)} kB @2x`,
     );
-    wrote += 2;
+    wrote += 3;
   }
   if (frames.length) console.log(`           ${frames.length} frames, all ${size}`);
 }
