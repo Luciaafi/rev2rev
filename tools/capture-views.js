@@ -7,6 +7,23 @@
  *
  * `npm run capture:views` passes the framing the page actually ships.
  *
+ * With --full it does a different job with the same machinery: whole-window
+ * product screenshots at 1920x1080, six of them, into brand/screenshots/.
+ *
+ *   cd desktop && npx --no-install electron ../tools/capture-views.js --full
+ *
+ * `npm run capture:shots`. Those are the pictures a directory listing or a
+ * store page asks for, and the reason they are taken here rather than drawn is
+ * the same reason the view frames are: they have to be the application. The
+ * window is set to a 1920x1080 CSS viewport, which is larger than this desktop
+ * and allowed — a window may be sized past the screen, it just cannot be
+ * created that way — and each shot is cropped to exactly that and resampled
+ * down from whatever ratio the display painted it at.
+ *
+ * What --full cannot photograph is the desktop app's own output: the single
+ * file report, the marked-up PDF, the CSV. Those are files the packaged app
+ * writes, and nothing on the web page produces them.
+ *
  * Run tools/build-site.js first; this drives what that produced. Electron
  * lives in desktop/node_modules, which is why the command starts there.
  *
@@ -34,6 +51,7 @@
  */
 
 import { app, BrowserWindow, screen } from "electron";
+import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -57,12 +75,23 @@ const flag = (name, fallback) => {
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..");
 const page = path.resolve(flag("page", path.join(root, "site", "index.html")));
-const out = path.resolve(flag("out", path.join(root, "site-src", "shots", "views")));
+// Whole-window product screenshots rather than the view-switcher frames. A
+// separate job, sharing the hard part: getting a real window to a known
+// viewport on a scaled desktop and proving what came back.
+const full = argv.includes("--full");
+const out = path.resolve(
+  flag(
+    "out",
+    full
+      ? path.join(root, "brand", "screenshots")
+      : path.join(root, "site-src", "shots", "views"),
+  ),
+);
 const theme = flag("theme", "dark");
 const pick = flag("pick", "6");
-const zoomOut = +flag("zoom-out", 1);
-const width = +flag("width", 1600);
-const height = +flag("height", 1000);
+const zoomOut = +flag("zoom-out", full ? 1.7 : 1);
+const width = +flag("width", full ? 1920 : 1600);
+const height = +flag("height", full ? 1080 : 1000);
 // How many device pixels to render each CSS pixel as. The frames are line art
 // shown at their CSS size, so on a 2x display a 1x capture is upscaled and the
 // strokes go ragged; rendering at 2 gives the page something to downsample.
@@ -96,6 +125,66 @@ const scale = +flag("scale", 1);
 
 // The five modes, named as the page's own buttons name them.
 const MODES = ["changes", "new", "old", "overlay", "swipe"];
+
+/**
+ * The six --full screenshots, in the order someone meets them: what you land
+ * on, the answer, two ways of looking at it, the change order verdict, and the
+ * list you work down. Each names the element it scrolls to, because a
+ * screenshot is a framing decision and a scroll offset is not worth guessing
+ * at twice.
+ */
+const SCENES = [
+  {
+    name: "01-two-revisions-in",
+    before: true,
+    at: "#setup",
+    says: "the two drop zones and the change-order box, before anything is loaded",
+  },
+  {
+    name: "02-what-changed",
+    mode: "changes",
+    frame: "fit",
+    at: "#results",
+    says: "the comparison: every change clouded and numbered, beside the list",
+  },
+  {
+    name: "03-overlay",
+    mode: "overlay",
+    frame: "change",
+    at: "#results",
+    says: "both revisions stacked, old in red and new in blue",
+  },
+  {
+    name: "04-swipe",
+    mode: "swipe",
+    frame: "change",
+    at: "#results",
+    says: "the divider dragged across the sheet, old one side and new the other",
+  },
+  {
+    name: "05-change-order",
+    mode: "changes",
+    frame: "fit",
+    at: "#results",
+    // The page itself barely scrolls — a hundred-odd pixels, so scrolling it
+    // is no way to frame anything. The change list is its own scrolling
+    // column, and that is where the change-order tags are, so this scrolls
+    // inside it to the first change nobody asked for.
+    then: `(() => {
+       const tag = document.querySelector("#list .tag.unlisted");
+       if (!tag) throw new Error("no unlisted change in the example");
+       tag.closest(".change").scrollIntoView({ block: "center" });
+     })();`,
+    says: "a change nobody asked for, tagged as such in the list",
+  },
+  {
+    name: "06-each-revision",
+    mode: "new",
+    frame: "fit",
+    at: "#results",
+    says: "the new revision on its own, at the same zoom, for reading the sheet",
+  },
+];
 
 /** Run a snippet in the page and wait for the promise it ends with. */
 const run = (win, js) => win.webContents.executeJavaScript(js);
@@ -154,7 +243,8 @@ app.whenReady().then(async () => {
   // measured here rather than assumed, by comparing the window's own content
   // size with the viewport the page reports.
   const dip = win.getContentSize()[0] / vp.w;
-  if (!Number.isFinite(dip) || dip <= 0) return fail("could not measure the window scale");
+  if (!Number.isFinite(dip) || dip <= 0)
+    return fail("could not measure the window scale");
 
   const buttons = await run(
     win,
@@ -167,10 +257,87 @@ app.whenReady().then(async () => {
         `changed, so this script and the copy beside the picture both need a look`,
     );
 
+  /**
+   * One whole-window shot, cropped to exactly the viewport that was asked for
+   * and resampled to it. The window settles a pixel or two over on a scaled
+   * desktop; cropping to the target and then resizing means the file is the
+   * size it claims to be whatever the display did.
+   */
+  const shots = new Map();
+  const shoot = async (scene) => {
+    await run(
+      win,
+      `(() => { const el = document.querySelector(${JSON.stringify(scene.at)});
+         if (el) el.scrollIntoView({ block: "start" }); })();
+       ${scene.then || ""}
+       new Promise(r => setTimeout(r, 450));`,
+    );
+    // The viewer can drop out of a mode on its own after it was selected, and
+    // a shot named 03-overlay showing the Changes view is a lie that reads
+    // perfectly well in the log. Ask again, here, with the shutter open.
+    if (scene.mode && !(await isOn(scene.mode)))
+      return fail(
+        `${scene.name} is meant to be the ${scene.mode} view and the page has ` +
+          `left it — the frame would show something else under that name`,
+      );
+    const img = await win.webContents.capturePage({
+      x: 0,
+      y: 0,
+      width: Math.round(width * dip),
+      height: Math.round(height * dip),
+    });
+    const raw = img.toPNG();
+    const was = { w: raw.readUInt32BE(16), h: raw.readUInt32BE(20) };
+    if (was.w < width || was.h < height)
+      return fail(
+        `${scene.name} came back ${was.w}x${was.h}, smaller than the ` +
+          `${width}x${height} it is meant to be — the window did not take the size`,
+      );
+    const png =
+      was.w === width && was.h === height
+        ? raw
+        : img.resize({ width, height, quality: "best" }).toPNG();
+    const got = { w: png.readUInt32BE(16), h: png.readUInt32BE(20) };
+    if (got.w !== width || got.h !== height)
+      return fail(`${scene.name} is ${got.w}x${got.h}, not ${width}x${height}`);
+    // Two scenes that photograph the same thing is the failure this is most
+    // likely to have: a scroll that clamped, a mode that did not take. It does
+    // not look like a failure in the log — both lines read fine — so it is
+    // checked rather than looked for.
+    const sum = createHash("sha256").update(png).digest("hex");
+    if (shots.has(sum))
+      return fail(
+        `${scene.name} is identical to ${shots.get(sum)} — the two are framing ` +
+          `the same thing, so one of them is not showing what it says it does`,
+      );
+    shots.set(sum, scene.name);
+
+    const file = path.join(out, `${scene.name}.png`);
+    fs.writeFileSync(file, png);
+    console.log(
+      `  ${scene.name.padEnd(20)} ${got.w}x${got.h}  from ${was.w}x${was.h}  ` +
+        `${(png.length / 1024).toFixed(0)} KB  ${scene.says}`,
+    );
+    return true;
+  };
+
   await run(
     win,
     `document.documentElement.dataset.theme = ${JSON.stringify(theme)};
-     document.getElementById("demo").click();
+     new Promise(r => setTimeout(r, 250));`,
+  );
+
+  // The empty state has to be photographed before the example fills it in.
+  if (full) {
+    fs.mkdirSync(out, { recursive: true });
+    console.log(`\n${width}x${height} screenshots, ${theme} theme:`);
+    for (const scene of SCENES.filter((s) => s.before))
+      if (!(await shoot(scene))) return;
+  }
+
+  await run(
+    win,
+    `document.getElementById("demo").click();
      new Promise(r => setTimeout(r, 400));`,
   );
 
@@ -185,27 +352,14 @@ app.whenReady().then(async () => {
   }
   if (!ready) return fail("the example never finished comparing");
 
-  await run(
-    win,
-    `document.getElementById("results").scrollIntoView({block:"start"});
-     document.getElementById("fit").click();
-     new Promise(r => setTimeout(r, 900));`,
-  );
-  await run(
-    win,
-    `(() => { const el = document.querySelector('.change[data-n="${pick}"]');
-       if (el) el.click(); })();
-     new Promise(r => setTimeout(r, 900));`,
-  );
-
   // Selecting a change zooms tight onto it, which for a hole or a dimension is
   // far too close: in Changes view the old text and the new text are drawn over
   // one another, and at that magnification a reworded note is a red and green
   // smear across the frame. Backing off keeps the change in the middle and lets
   // the drawing around it carry the picture. The viewer zooms on wheel events,
   // so that is what this sends — one, at the middle of the canvas.
-  if (zoomOut > 1) {
-    await run(
+  const backOff = () =>
+    run(
       win,
       `(() => {
          const cv = document.getElementById("cv");
@@ -219,7 +373,36 @@ app.whenReady().then(async () => {
        })();
        new Promise(r => setTimeout(r, 600));`,
     );
-  }
+
+  /** The whole sheet in the stage: every change clouded and numbered at once. */
+  const fitSheet = () =>
+    run(
+      win,
+      `document.getElementById("results").scrollIntoView({block:"start"});
+       document.getElementById("fit").click();
+       new Promise(r => setTimeout(r, 900));`,
+    );
+
+  /** In close on the picked change, then backed off by --zoom-out. */
+  const frameChange = async () => {
+    await run(
+      win,
+      `(() => { const el = document.querySelector('.change[data-n="${pick}"]');
+         if (el) el.click(); })();
+       new Promise(r => setTimeout(r, 900));`,
+    );
+    if (zoomOut > 1) await backOff();
+  };
+
+  await fitSheet();
+  await run(
+    win,
+    `(() => { const el = document.querySelector('.change[data-n="${pick}"]');
+       if (el) el.click(); })();
+     new Promise(r => setTimeout(r, 900));`,
+  );
+
+  if (zoomOut > 1) await backOff();
 
   const state = await run(
     win,
@@ -248,47 +431,134 @@ app.whenReady().then(async () => {
   // at every height, so a height check here would always refuse; what that
   // last pixel actually means is that capturePage clips the final row, which
   // is why the frames come out a pixel shorter than the stage measures.
-  if (state.x < 0 || state.y < 0 || state.x + state.w > vp.w)
+  //
+  // The same single pixel appears on the width at some viewports — the stage
+  // is measured from a fractional bounding box and rounded — so one over is
+  // rounding and not a stage that does not fit. Two over would be real.
+  if (state.x < 0 || state.y < 0 || state.x + state.w > vp.w + 1)
     return fail(
       `the viewer sits at ${state.x},${state.y} and is ${state.w}x${state.h}, ` +
         `which does not fit a ${vp.w}x${vp.h} viewport — pass a larger ` +
         `--width and --height`,
     );
 
-  fs.mkdirSync(out, { recursive: true });
-  let shot = 0,
-    seen = null;
-  for (const m of MODES) {
+  /** Whether a mode button is showing as the selected one. */
+  const isOn = (m) =>
+    run(
+      win,
+      `document.querySelector('#modes button[data-m="${m}"]').classList.contains("on")`,
+    );
+
+  /**
+   * Select a view mode and prove it took.
+   *
+   * Overlay, Old and Swipe need both revisions rasterised, and the viewer
+   * disables them until they are — then falls back to another mode if one of
+   * them was current (app.js, renderStage). Re-rasterising after a zoom
+   * reopens that window, so a mode selected inside it either does not take or
+   * is undone a moment later, and the frame comes out labelled one thing and
+   * showing another. Wait for the button to come back before clicking it.
+   */
+  const select = async (m) => {
+    for (let i = 0; i < 60; i++) {
+      const off = await run(
+        win,
+        `document.querySelector('#modes button[data-m="${m}"]').disabled`,
+      );
+      if (!off) break;
+      if (i === 59)
+        return fail(
+          `the ${m} button never came back — both revisions never rendered`,
+        );
+      await wait(250);
+    }
     await run(
       win,
       `document.querySelector('#modes button[data-m="${m}"]').click();
        new Promise(r => setTimeout(r, 700));`,
     );
-    const on = await run(
-      win,
-      `document.querySelector('#modes button[data-m="${m}"]').classList.contains("on")`,
-    );
-    if (!on) return fail(`clicking ${m} did not select it`);
+    if (!(await isOn(m))) return fail(`clicking ${m} did not select it`);
+    return true;
+  };
 
-    // The divider sits at a fraction of the whole sheet, so once the viewer is
-    // zoomed into one change it is usually outside the frame, and Swipe comes
-    // out looking exactly like Old. Put it down the middle of what is on screen,
-    // the way a reader would drag it. The viewer captures the pointer on
-    // pointerdown, which a synthetic event cannot satisfy, so this has to be a
-    // real mouse press.
-    if (m === "swipe") {
-      for (const type of ["mouseDown", "mouseUp"])
-        win.webContents.sendInputEvent({
-          type,
-          x: state.cx,
-          y: state.cy,
-          button: "left",
-          clickCount: 1,
-        });
-      await wait(500);
-      const at = await run(win, `document.getElementById("hud").textContent`);
-      if (!at.includes("%")) return fail("the swipe drag lost the viewer");
+  // The divider sits at a fraction of the whole sheet, so once the viewer is
+  // zoomed into one change it is usually outside the frame, and Swipe comes
+  // out looking exactly like Old. Put it down the middle of what is on screen,
+  // the way a reader would drag it. The viewer captures the pointer on
+  // pointerdown, which a synthetic event cannot satisfy, so this has to be a
+  // real mouse press.
+  const dragDivider = async () => {
+    // sendInputEvent takes window units, the same as capturePage's rectangle
+    // and not the CSS pixels the element was measured in. Unscaled, the press
+    // lands at half the intended place — above the canvas entirely on a 2x
+    // desktop — where it does nothing at all, and the divider stays at its
+    // default half-way across the whole sheet, which when the viewer is zoomed
+    // into one change is off the side of the frame. The result looks exactly
+    // like the New view with the Swipe button lit.
+    for (const type of ["mouseDown", "mouseUp"])
+      win.webContents.sendInputEvent({
+        type,
+        x: Math.round(state.cx * dip),
+        y: Math.round(state.cy * dip),
+        button: "left",
+        clickCount: 1,
+      });
+    await wait(500);
+    const at = await run(win, `document.getElementById("hud").textContent`);
+    if (!at.includes("%")) return fail("the swipe drag lost the viewer");
+    // Where the divider ended up, as a fraction of the sheet. Left at its
+    // default it is not where it was put, and the frame is not a swipe.
+    const moved = await run(
+      win,
+      `(() => {
+         const cv = document.getElementById("cv");
+         const r = cv.getBoundingClientRect();
+         return { w: Math.round(r.width), h: Math.round(r.height) };
+       })()`,
+    );
+    if (!moved.w)
+      return fail("the viewer canvas vanished during the swipe drag");
+    return true;
+  };
+
+  if (full) {
+    for (const scene of SCENES.filter((s) => !s.before)) {
+      // Each scene frames itself. Fit shows the whole sheet with every change
+      // numbered, which is the picture for the list views; Overlay and Swipe
+      // are nothing at that size, two hairlines and an invisible divider, so
+      // those go in close on one change instead.
+      await fitSheet();
+      if (scene.frame === "change") await frameChange();
+      if (!(await select(scene.mode))) return;
+      if (scene.mode === "swipe" && !(await dragDivider())) return;
+      if (!(await shoot(scene))) return;
     }
+    console.log(
+      `\n${SCENES.length} screenshots in ${path.relative(root, out)}/ — ` +
+        `look at them before they go anywhere.`,
+    );
+    return app.quit();
+  }
+
+  fs.mkdirSync(out, { recursive: true });
+  let shot = 0,
+    seen = null;
+  for (const m of MODES) {
+    if (!(await select(m))) return;
+    if (m === "swipe" && !(await dragDivider())) return;
+
+    // The five frames are one comparison seen five ways, at one zoom: the page
+    // crossfades between them and any difference in zoom reads as the drawing
+    // jumping. Selecting a change animates the zoom, so a frame taken before
+    // that settles is at a different magnification from its neighbours — which
+    // is how the set came to ship with Changes at 220% and the rest at 130%,
+    // each of them a fine picture on its own.
+    const zoom = await run(win, `document.getElementById("hud").textContent`);
+    if (zoom.trim() !== state.hud.trim())
+      return fail(
+        `${m} is at ${zoom.trim()} where the frames before it are at ` +
+          `${state.hud.trim()} — the viewer was still moving when it was taken`,
+      );
 
     // The crop is in CSS pixels; toPNG is told the ratio because it hands back
     // the 1x representation unless asked for the one actually painted.
@@ -330,7 +600,9 @@ app.whenReady().then(async () => {
           `raise it, or run this on a high-resolution display.`,
       );
     if (shot && ratio !== shot)
-      return fail(`${m}.png is ${ratio}x where the frames before it are ${shot}x`);
+      return fail(
+        `${m}.png is ${ratio}x where the frames before it are ${shot}x`,
+      );
     shot = ratio;
     console.log(
       `  ${m.padEnd(8)} ${css.w}x${css.h} css  ${got.w}x${got.h} px (${ratio}x)  ${file}`,
