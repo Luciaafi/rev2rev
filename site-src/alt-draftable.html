@@ -1,0 +1,172 @@
+<main id="main">
+  <section class="band flush">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Alternatives</div>
+        <h1>Rev2Rev as an alternative to Draftable</h1>
+        <p>Draftable is a document comparison tool. It compares PDFs and
+          Office files and is good at text and formatting, which is what a
+          contract or a specification is made of. A drawing is mostly not
+          text, and the text it does have means something specific.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow prose">
+      <h2>What is actually different</h2>
+      <p><b>Drawings rather than documents.</b> Draftable's published formats
+        are PDF and the Office family, and it is sold for comparing documents.
+        Rev2Rev is built for one kind of PDF: an issued engineering drawing. It
+        reads dimensions, tolerances and geometric control frames as what they
+        are, reports geometry that moved with its size and position in
+        millimetres, and pairs multi-sheet drawings by drawing number so an
+        inserted sheet does not throw the comparison out.</p>
+      <p><b>Re-plots are corrected, not reported.</b> The same drawing printed
+        at a slightly different scale or shifted a millimetre is not a changed
+        drawing. Rev2Rev measures the scale, offset and quarter-turn rotation
+        between the two sheets and corrects for all three before asking what
+        differs.</p>
+      <p><b>The paperwork is set aside.</b> The revision row, the date and the
+        drawn-by field change on every issue. They are recognised as routine
+        and kept out of the way, so the list opens with the changes that
+        matter.</p>
+      <p><b>Where the files go.</b> Draftable's online comparison uploads the
+        files to its servers for processing, and its paid desktop application
+        is what adds offline comparison. With Rev2Rev the browser version is
+        already the offline one: there is no server to upload to, and the page
+        carries a Content-Security-Policy with no origin in
+        <code>connect-src</code>, so the browser refuses to let it make a
+        network request at all. You can turn the wifi off and use it.</p>
+
+      <h2>Side by side</h2>
+      <table class="cmp">
+        <thead>
+          <tr><th></th><th>Rev2Rev</th><th>Draftable</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Price</th>
+            <td>Free in the browser. $59 once per seat for the desktop app</td>
+            <td>Per user per year, with a limited free online tier.
+              Third-party trackers most often cite about $129 a year for the
+              desktop application, though they disagree</td>
+          </tr>
+          <tr>
+            <th>Built for</th>
+            <td>Engineering drawings</td>
+            <td>Documents: PDF, Word, Excel, PowerPoint, plain text</td>
+          </tr>
+          <tr>
+            <th>What it compares</th>
+            <td>Dimensions, tolerances, notes, geometry, title block and
+              revision table, and whole sheets added or dropped</td>
+            <td>Text and formatting changes, compiled into a clickable
+              list</td>
+          </tr>
+          <tr>
+            <th>Position of a change</th>
+            <td>Millimetres on the sheet, with a numbered box drawn on the
+              drawing</td>
+            <td>Located in the document</td>
+          </tr>
+          <tr>
+            <th>Change-order check</th>
+            <td>Paste an ECO or ECN and every difference is matched against
+              it</td>
+            <td>Not a feature</td>
+          </tr>
+          <tr>
+            <th>Offline</th>
+            <td>Browser version included, with no network access at all</td>
+            <td>Online tier uploads for processing. Offline comparison comes
+              with the paid desktop application</td>
+          </tr>
+          <tr>
+            <th>Licence</th>
+            <td>Open source, AGPL-3.0, or a commercial licence</td>
+            <td>Proprietary</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="sample-note">Draftable sells several plans and the published
+        figures differ between sources, so treat the price above as a rough
+        bearing and check draftable.com.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in two">
+      <div class="note-card">
+        <h3>When Draftable is the right answer</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>Most of what you compare is contracts, specifications,
+            proposals or Word documents</li>
+          <li>You need formatting changes caught as well as wording</li>
+          <li>You compare file types a drawing tool will never open</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>When Rev2Rev is the right answer</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>What you check is issued drawings, revision against
+            revision</li>
+          <li>You need a dimension change read as was and is, with where it
+            sits on the sheet</li>
+          <li>Drawings are not allowed off the machine, at all</li>
+          <li>You want to check the result before paying anything</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Questions</div>
+        <h2>Before you switch anything</h2>
+      </div>
+      <div class="qa">
+        <details>
+          <summary>Will Draftable not just compare my drawing PDFs?</summary>
+          <p class="ans">It will open them, because they are PDFs. The
+            question is what comes back. A document comparison reports that
+            text and formatting changed. A drawing check needs to know that a
+            tolerance tightened, that a hole appeared and where, and that the
+            only thing different on sheet 3 was the revision row. That is the
+            gap Rev2Rev is built to fill.</p>
+        </details>
+        <details>
+          <summary>Does Rev2Rev compare Word or Excel files?</summary>
+          <p class="ans">No. It takes two PDFs and nothing else. If you need
+            to compare documents as well as drawings, a document tool and this
+            one are not really competing, and running both is reasonable.</p>
+        </details>
+        <details>
+          <summary>What happens to my drawings?</summary>
+          <p class="ans">Nothing leaves your machine. The browser version has
+            no server behind it, and the page is served with a
+            Content-Security-Policy that names no origin it may connect to, so
+            the browser itself blocks any attempt. Open your developer tools,
+            run a comparison, and the network tab stays empty. The desktop app
+            refuses network requests outright.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in closer">
+      <h2>Try it on a revision pair you already know</h2>
+      <p>Pick two issues where you know what changed, and see whether the list
+        matches. That is the only test that counts, and it costs nothing.</p>
+      <div class="actions">
+        <a class="btn primary" href="{{root}}#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}pricing/">Pricing</a>
+      </div>
+      <p class="alt-more">Also compared with
+        <a href="{{root}}alternatives/bluebeam-revu/">Bluebeam Revu</a> and
+        <a href="{{root}}alternatives/adobe-acrobat/">Adobe Acrobat</a>.</p>
+    </div>
+  </section>
+</main>

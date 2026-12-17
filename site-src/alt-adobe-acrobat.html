@@ -1,0 +1,166 @@
+<main id="main">
+  <section class="band flush">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Alternatives</div>
+        <h1>Rev2Rev as an alternative to Adobe Acrobat</h1>
+        <p>Acrobat's Compare Files is a general document comparison tool. It
+          is good at telling you that a paragraph moved in a contract. A
+          drawing is not a contract, and the things that matter on one are a
+          tolerance that tightened, a note that was deleted and a hole that
+          appeared.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow prose">
+      <h2>What is actually different</h2>
+      <p><b>It knows it is looking at a drawing.</b> Dimensions, tolerances,
+        notes, callouts and the revision table are read as what they are, so a
+        change is reported as
+        <b>&ldquo;4 x &Oslash; 24&rdquo; &rarr; &ldquo;4 x &Oslash; 26&rdquo;</b>
+        with its position in millimetres on the sheet. The title block and the
+        revision row change on every single issue, so they are recognised as
+        routine paperwork and set aside rather than listed first.</p>
+      <p><b>The two sheets are registered before comparing.</b> Drawings get
+        re-plotted. Print the same sheet at 99.8%, shift it a millimetre, or
+        re-issue A3 on A4, and a comparison that has not corrected for that
+        reports the whole drawing as changed. Rev2Rev measures scale, offset
+        and quarter-turn rotation from text anchors and corrects for them
+        first.</p>
+      <p><b>Multi-sheet drawings are paired by drawing number</b>, not by page
+        order, so a sheet inserted at rev B does not throw the rest of the
+        comparison out of step.</p>
+      <p><b>It is free to find out.</b> Compare Files is in Acrobat Pro, not in
+        Standard and not in the free Reader, so trying it means starting a
+        subscription. The Rev2Rev browser version runs the same comparison
+        engine as the paid desktop app, with no account and no limit on how
+        many drawings.</p>
+
+      <h2>Side by side</h2>
+      <table class="cmp">
+        <thead>
+          <tr><th></th><th>Rev2Rev</th><th>Acrobat Pro</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Price</th>
+            <td>Free in the browser. $59 once per seat for the desktop app</td>
+            <td>Subscription. Third-party trackers put the individual annual
+              plan near $20 a month during 2026, with Compare Files absent
+              from Standard and from the free Reader</td>
+          </tr>
+          <tr>
+            <th>Built for</th>
+            <td>Engineering drawings</td>
+            <td>Documents of every kind, drawings included</td>
+          </tr>
+          <tr>
+            <th>How a change reads</th>
+            <td>Was and is text, with a position in millimetres and a crop
+              either side</td>
+            <td>Side-by-side view with a summary panel of changes</td>
+          </tr>
+          <tr>
+            <th>Title block and revision table</th>
+            <td>Recognised and set aside so they do not bury the rest</td>
+            <td>Reported like any other change</td>
+          </tr>
+          <tr>
+            <th>Change-order check</th>
+            <td>Paste an ECO or ECN and every difference is matched against
+              it</td>
+            <td>Not a feature</td>
+          </tr>
+          <tr>
+            <th>Exports</th>
+            <td>CSV, single-file HTML report, marked-up PDF</td>
+            <td>Comparison report as PDF</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="sample-note">Adobe changes plans and prices regularly and the
+        figures above come from third-party trackers rather than from Adobe.
+        Check adobe.com before taking the price as read.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in two">
+      <div class="note-card">
+        <h3>When Acrobat is the right answer</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>You already pay for Pro and compare drawings only now and
+            then</li>
+          <li>Most of what you compare is contracts, specifications and
+            reports rather than drawings</li>
+          <li>You need the rest of Acrobat anyway, for forms, signatures or
+            redaction</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>When Rev2Rev is the right answer</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>You are checking issued revisions of drawings as a routine
+            job</li>
+          <li>You want dimensions and tolerances read as text, not as
+            highlighted regions</li>
+          <li>You want the result in a checking sheet, as CSV</li>
+          <li>You do not want to start a subscription to find out whether it
+            helps</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Questions</div>
+        <h2>Before you switch anything</h2>
+      </div>
+      <div class="qa">
+        <details>
+          <summary>Can Acrobat compare engineering drawings at all?</summary>
+          <p class="ans">Yes. Compare Files will open two drawing PDFs and
+            show you a side-by-side with a list of differences. The difference
+            is in what it knows about them. It treats the sheet as a document,
+            so a dimension, a weld note and the drawn-by field in the title
+            block all carry the same weight, and a sheet re-plotted at a
+            slightly different scale is a problem rather than something to
+            correct for.</p>
+        </details>
+        <details>
+          <summary>Do I have to give up Acrobat to use this?</summary>
+          <p class="ans">No. Rev2Rev only ever reads the two PDFs you hand it
+            and writes its own files beside them. Nothing it does touches your
+            existing tools or your existing drawings.</p>
+        </details>
+        <details>
+          <summary>Is the free browser version a trial?</summary>
+          <p class="ans">No. It runs the same engine and finds the same
+            changes, with no cap on how many drawings or how often. The only
+            thing it cannot do is write a file to your disk, because a web
+            page is not allowed to. That is a browser rule, not a sales
+            tactic, and it is the whole of what the desktop app adds.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in closer">
+      <h2>Try it on a revision pair you already know</h2>
+      <p>Pick two issues where you know what changed, and see whether the list
+        matches. That is the only test that counts, and it costs nothing.</p>
+      <div class="actions">
+        <a class="btn primary" href="{{root}}#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}pricing/">Pricing</a>
+      </div>
+      <p class="alt-more">Also compared with
+        <a href="{{root}}alternatives/bluebeam-revu/">Bluebeam Revu</a> and
+        <a href="{{root}}alternatives/draftable/">Draftable</a>.</p>
+    </div>
+  </section>
+</main>

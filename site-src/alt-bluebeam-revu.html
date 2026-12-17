@@ -1,0 +1,172 @@
+<main id="main">
+  <section class="band flush">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Alternatives</div>
+        <h1>Rev2Rev as an alternative to Bluebeam Revu</h1>
+        <p>Bluebeam Revu is a full markup, takeoff and collaboration suite for
+          construction. Rev2Rev does one thing: it tells you what changed
+          between two revisions of a drawing. If you need the first, this does
+          not replace it. If the only reason you open Revu is Compare
+          Documents, you are paying a subscription for one feature.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow prose">
+      <h2>What is actually different</h2>
+      <p><b>The sheets are lined up before anything is compared.</b> A drawing
+        re-plotted at a different scale, shifted a millimetre, or re-issued on
+        A4 instead of A3 is not a changed drawing, but a comparison that works
+        on pixels treats it as one. Rev2Rev measures the scale, the offset and
+        the rotation between the two sheets from text anchors and corrects for
+        all three first. On a test sheet printed at 99.8% and nudged by 1.1 and
+        1.7 mm it still reports the thirteen real changes and nothing else.</p>
+      <p><b>The result is a list, not a marked-up picture.</b> Each change
+        comes out as structured text, so a dimension edit reads
+        <b>&ldquo;4 x &Oslash; 24&rdquo; &rarr; &ldquo;4 x &Oslash; 26&rdquo;</b>
+        with a position in millimetres, a before and after crop, and a number
+        you can tick off. The desktop app writes that out as CSV for a checking
+        sheet, as a single HTML file you can email, and as a marked-up PDF.</p>
+      <p><b>Nothing leaves the machine.</b> The browser version has no server
+        to send a drawing to, and the page carries a Content-Security-Policy
+        with no origin in <code>connect-src</code>, so the browser itself
+        refuses to let it make a network request. The desktop app blocks the
+        network outright, which is what air-gapped and controlled sites
+        need.</p>
+
+      <h2>Side by side</h2>
+      <table class="cmp">
+        <thead>
+          <tr><th></th><th>Rev2Rev</th><th>Bluebeam Revu</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Price</th>
+            <td>Free in the browser. $59 once per seat for the desktop app</td>
+            <td>Per user, billed annually, across four plans. Third-party
+              trackers put these at roughly $260 to $590 a year in
+              December 2026</td>
+          </tr>
+          <tr>
+            <th>What it is</th>
+            <td>Revision comparison, and nothing else</td>
+            <td>Markup, takeoff, Studio collaboration and comparison</td>
+          </tr>
+          <tr>
+            <th>Comparison output</th>
+            <td>Numbered list of was/is changes with millimetre positions and
+              before and after crops, plus CSV, HTML and a marked-up PDF</td>
+            <td>Differences clouded onto a new PDF, or two revisions
+              colour-stacked as an overlay</td>
+          </tr>
+          <tr>
+            <th>Change-order check</th>
+            <td>Paste an ECO or ECN and every difference is matched against
+              it</td>
+            <td>Not a published feature</td>
+          </tr>
+          <tr>
+            <th>Network</th>
+            <td>None. Enforced by the browser, and blocked outright in the
+              desktop app</td>
+            <td>Desktop, with Studio cloud collaboration</td>
+          </tr>
+          <tr>
+            <th>Licence</th>
+            <td>Open source, AGPL-3.0, or a commercial licence</td>
+            <td>Proprietary</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="sample-note">Bluebeam's plan names and prices move, and which
+        plan includes the comparison tools has not been consistent between
+        sources. Check their current plan matrix rather than this table before
+        you buy anything.</p>
+
+      <h2>One thing we will not claim</h2>
+      <p>We cannot tell you how Revu aligns two sheets before comparing them,
+        because it is not documented anywhere we could find, and guessing would
+        be worse than saying so. The honest test takes ten minutes: take a
+        revision pair where a sheet was re-plotted at a different scale, run it
+        through both, and count how many of the differences are real. That is
+        the only comparison that settles it.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in two">
+      <div class="note-card">
+        <h3>When Bluebeam Revu is the right answer</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>You mark drawings up and need the full annotation toolset</li>
+          <li>You do quantity takeoff from the same drawings</li>
+          <li>Your team works together in Studio sessions</li>
+          <li>Your firm has already standardised on it, and the comparison is
+            a bonus rather than the reason</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>When Rev2Rev is the right answer</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>Comparing revisions is the only part you actually use</li>
+          <li>You want the result as a list you can paste into a checking
+            sheet, not as clouds on a print</li>
+          <li>Drawings are not allowed to leave the machine</li>
+          <li>You would rather test it on a real revision pair before paying
+            anyone</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Questions</div>
+        <h2>Before you switch anything</h2>
+      </div>
+      <div class="qa">
+        <details>
+          <summary>Does Rev2Rev replace Bluebeam Revu?</summary>
+          <p class="ans">No, and it would be dishonest to say otherwise. Revu
+            is a markup and takeoff suite with a comparison feature in it.
+            Rev2Rev is a comparison tool. If you annotate drawings, run
+            takeoffs or collaborate in Studio, you still need Revu. If you open
+            it to compare two revisions and then close it again, Rev2Rev does
+            that part for nothing in a browser.</p>
+        </details>
+        <details>
+          <summary>Can I use both?</summary>
+          <p class="ans">Yes, and plenty of people reasonably would. Run the
+            comparison in Rev2Rev to get the numbered list and the CSV, then
+            mark the drawing up in Revu as usual. Nothing about Rev2Rev touches
+            your existing files, because it only ever reads the two PDFs you
+            hand it.</p>
+        </details>
+        <details>
+          <summary>Does it read DWG or other CAD files?</summary>
+          <p class="ans">No. Rev2Rev compares PDFs, which is what gets issued,
+            checked and archived. If your revisions live as native CAD files,
+            plot them to PDF first, or use a CAD-native diff tool instead.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in closer">
+      <h2>Try it on a revision pair you already know</h2>
+      <p>Pick two issues where you know what changed, and see whether the list
+        matches. That is the only test that counts, and it costs nothing.</p>
+      <div class="actions">
+        <a class="btn primary" href="{{root}}#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}pricing/">Pricing</a>
+      </div>
+      <p class="alt-more">Also compared with
+        <a href="{{root}}alternatives/adobe-acrobat/">Adobe Acrobat</a> and
+        <a href="{{root}}alternatives/draftable/">Draftable</a>.</p>
+    </div>
+  </section>
+</main>

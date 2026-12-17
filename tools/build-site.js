@@ -506,6 +506,74 @@ if (TOO_LONG.length) {
   );
 }
 
+// FAQ markup has to quote an answer the visitor can actually read on the
+// page. Writing it twice guarantees the two drift apart, and structured data
+// that contradicts the page is worth less than none, so it is read back out
+// of the markup instead. If a question ever disappears from the page, it
+// disappears from the schema in the same build.
+const ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  ldquo: "“",
+  rdquo: "”",
+  lsquo: "‘",
+  rsquo: "’",
+  mdash: "—",
+  ndash: "–",
+  hellip: "…",
+  middot: "·",
+  times: "×",
+  plusmn: "±",
+  Oslash: "Ø",
+  oslash: "ø",
+  deg: "°",
+  rarr: "→",
+  copy: "©",
+};
+const plain = (html) =>
+  html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&([A-Za-z]+);/g, (m, n) => (n in ENTITIES ? ENTITIES[n] : m))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
+    .replace(/\s+/g, " ")
+    .trim();
+
+function faqSchema(body, where, at) {
+  const mainEntity = [];
+  for (const block of body.matchAll(/<details>([\s\S]*?)<\/details>/g)) {
+    const q = /<summary>([\s\S]*?)<\/summary>/.exec(block[1]);
+    const answers = [...block[1].matchAll(/<p class="ans">([\s\S]*?)<\/p>/g)];
+    if (!q || !answers.length) continue;
+    const name = plain(q[1]);
+    const text = answers.map((a) => plain(a[1])).join(" ");
+    // A placeholder left in the text would publish "{{contactsentence}}" to
+    // Google as though a person had written it.
+    if (/\{\{|\}\}/.test(name + text))
+      throw new Error(
+        `${where}: an FAQ entry still carries a template placeholder, so the ` +
+          `schema would not match the page — fill it or move it out of the FAQ`,
+      );
+    mainEntity.push({
+      "@type": "Question",
+      name,
+      acceptedAnswer: { "@type": "Answer", text },
+    });
+  }
+  if (!mainEntity.length) return null;
+  return {
+    "@type": "FAQPage",
+    "@id": `https://${domain}/${at}#faq`,
+    mainEntity,
+  };
+}
+
+const HOME_BODY = fs.readFileSync(path.join(src, "home.html"), "utf8");
+const PRICING_BODY = fs.readFileSync(path.join(src, "pricing.html"), "utf8");
+
 // Only what the site itself states elsewhere. No rating and no review count:
 // there are no reviews, and inventing them is the one kind of structured data
 // that is worth a penalty.
@@ -565,9 +633,44 @@ const HOME_SCHEMA = domain && {
   ],
 };
 
+const HOME_FAQ = domain && faqSchema(HOME_BODY, "home.html", "");
+const PRICING_FAQ = domain && faqSchema(PRICING_BODY, "pricing.html", "pricing/");
+if (HOME_SCHEMA && HOME_FAQ) HOME_SCHEMA["@graph"].push(HOME_FAQ);
+
+const ALTERNATIVES = [
+  {
+    slug: "bluebeam-revu",
+    name: "Bluebeam Revu",
+    file: "alt-bluebeam-revu.html",
+    description:
+      "Bluebeam Revu is a markup and takeoff suite with comparison in it. Rev2Rev only compares revisions, reads dimensions as text, and is free in the browser.",
+  },
+  {
+    slug: "adobe-acrobat",
+    name: "Adobe Acrobat",
+    file: "alt-adobe-acrobat.html",
+    description:
+      "Acrobat's Compare Files is built for documents. Rev2Rev is built for engineering drawings, reads dimensions and tolerances as text, and needs no subscription.",
+  },
+  {
+    slug: "draftable",
+    name: "Draftable",
+    file: "alt-draftable.html",
+    description:
+      "Draftable compares documents for text and formatting. Rev2Rev compares issued engineering drawings, offline by default, free in the browser.",
+  },
+].map((alt) => {
+  const body = fs.readFileSync(path.join(src, alt.file), "utf8");
+  return {
+    ...alt,
+    body,
+    faq: domain && faqSchema(body, alt.file, `alternatives/${alt.slug}/`),
+  };
+});
+
 page({
   out: "index.html",
-  body: fs.readFileSync(path.join(src, "home.html"), "utf8"),
+  body: HOME_BODY,
   title: "Rev2Rev: see what changed between two drawing revisions",
   description: DESC.home,
   app: true,
@@ -576,11 +679,15 @@ page({
 });
 page({
   out: "pricing/index.html",
-  body: fs.readFileSync(path.join(src, "pricing.html"), "utf8"),
+  body: PRICING_BODY,
   title: "Pricing · Rev2Rev",
   description: DESC.pricing,
   depth: 1,
   analytics: true,
+  schema: PRICING_FAQ && {
+    "@context": "https://schema.org",
+    "@graph": [PRICING_FAQ],
+  },
 });
 page({
   out: "desktop/index.html",
@@ -612,6 +719,23 @@ page({
   depth: 1,
 });
 
+// Comparison pages. One per tool somebody might already be using, each with
+// its own FAQ so the schema is specific to the page rather than copied. They
+// carry claims about other people's products, so every figure on them is
+// marked as a third-party reading with a date, and the pages say plainly
+// where we could not establish something rather than filling the gap.
+for (const alt of ALTERNATIVES) {
+  page({
+    out: `alternatives/${alt.slug}/index.html`,
+    body: alt.body,
+    title: `${alt.name} alternative · Rev2Rev`,
+    description: alt.description,
+    depth: 2,
+    analytics: true,
+    schema: alt.faq && { "@context": "https://schema.org", "@graph": [alt.faq] },
+  });
+}
+
 // --- what a host expects -----------------------------------------------------
 write(".nojekyll", "");
 // IndexNow proves who may submit URLs for a domain by having them serve the
@@ -635,7 +759,15 @@ write(
 );
 if (domain) {
   write("CNAME", domain + "\n");
-  const pages = ["", "pricing/", "desktop/", "privacy/", "terms/", "refunds/"];
+  const pages = [
+    "",
+    "pricing/",
+    "desktop/",
+    ...ALTERNATIVES.map((a) => `alternatives/${a.slug}/`),
+    "privacy/",
+    "terms/",
+    "refunds/",
+  ];
   write(
     "sitemap.xml",
     '<?xml version="1.0" encoding="UTF-8"?>\n' +

@@ -811,3 +811,53 @@ body.app-on main {
 .views-key .ticks {
   margin: 0;
 }
+
+/* The comparison table on the /alternatives/ pages. It carries claims about
+   somebody else's product, so it is built to be read rather than skimmed:
+   a row label in the left column, generous cells, and a horizontal scroll on
+   a phone rather than four words a line. */
+.cmp {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 24px 0 14px;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.cmp th,
+.cmp td {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.cmp thead th {
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom-width: 2px;
+}
+.cmp tbody th {
+  width: 20%;
+  color: var(--ink);
+  font-weight: 650;
+}
+.cmp tbody td {
+  color: var(--muted);
+}
+.cmp tbody tr td:first-of-type {
+  color: var(--ink);
+}
+.alt-more {
+  margin: 28px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .prose:has(.cmp) {
+    overflow-x: auto;
+  }
+  .cmp {
+    min-width: 620px;
+  }
+}
