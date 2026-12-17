@@ -22,7 +22,16 @@ const TYPES = {
   ".wasm": "application/wasm",
   ".pfb": "application/octet-stream",
   ".ttf": "font/ttf",
+  ".woff2": "font/woff2",
   ".pdf": "application/pdf",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  // Without these the demo film arrives as application/octet-stream, which is
+  // not what a host sends, so testing it here would not test what ships.
+  ".webm": "video/webm",
+  ".mp4": "video/mp4",
 };
 
 http
