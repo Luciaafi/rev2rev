@@ -1,0 +1,130 @@
+<main id="main">
+  <section class="band flush">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Who it&rsquo;s for</div>
+        <h1>For mechanical and design engineers</h1>
+        <p>You are about to issue revision E. You know what you meant to
+          change. The question is what else moved while you were in there,
+          and whether the revision block you just wrote actually describes
+          the drawing you are about to send out.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow prose">
+      <h2>Checking your own work is the hard case</h2>
+      <p><b>You cannot see what you expect to see.</b> Reviewing your own
+        revision is the worst possible position to review from: you know what
+        you intended, so that is what you read. The change nobody catches is
+        the one that came along for the ride, from a parametric update, a
+        changed reference, or a sheet that re-generated. A comparison that
+        does not know your intent does not have that blind spot.</p>
+      <p><b>The revision block is a promise.</b> Whatever it lists is what
+        the shop, the supplier and the inspector will look for, and anything
+        not in it is something they will not be told about. Checking the
+        drawing against its own revision note before issue is a two-minute
+        job that prevents an RFI, a concession, or a set of parts made to the
+        wrong number.</p>
+      <p><b>Dimensions come back as dimensions.</b> Changes are reported as
+        text, not as pixels: <b>&ldquo;4 x &Oslash; 24&rdquo; &rarr;
+        &ldquo;4 x &Oslash; 26&rdquo;</b>, a tolerance that tightened, a
+        geometric control frame that gained a datum. That is a list you can
+        check against your intent line by line, and paste into the revision
+        note if it turns out you under-described it.</p>
+      <p><b>Nothing is uploaded, so it needs no approval.</b> Unreleased
+        design work is the last thing you want on somebody's server, and
+        getting a new cloud tool through IT and legal usually costs more time
+        than the tool saves. The browser version has no server behind it: the
+        page carries a Content-Security-Policy that names no origin it may
+        connect to, so the browser refuses to let it send anything. Open the
+        network tab and watch it stay empty.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in two">
+      <div class="note-card">
+        <h3>Worth a check before issue</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>A parametric change that propagated further than intended</li>
+          <li>A note edited on one sheet of a set and not the others</li>
+          <li>A dimension that moved when the view was re-laid out</li>
+          <li>A revision block that lists three changes when the drawing has
+            five</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>What the check gives you</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>Every difference numbered, with a before and after crop</li>
+          <li>Dimensions, tolerances, notes and control frames read as
+            text</li>
+          <li>Five ways to look at the same change: the list, each revision
+            alone, the two overlaid, and a divider you drag across the
+            sheet</li>
+          <li>Re-plot scale, offset and rotation corrected first, so a
+            re-issue is not reported as a thousand changes</li>
+          <li>A CSV to attach to the ECO or paste into the revision
+            note</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Questions</div>
+        <h2>Before you add a step to your release process</h2>
+      </div>
+      <div class="qa">
+        <details>
+          <summary>My CAD package already has a drawing compare. Why this
+            as well?</summary>
+          <p class="ans">If yours does what you need, use it. Two things
+            usually push people here. A CAD comparison works inside the CAD
+            system, on your models, which is no help when what you are
+            checking is the issued PDF that actually goes out, or a drawing
+            from a supplier who does not use your package. And it will not
+            run on a machine without the licence, which the person
+            inspecting the part generally does not have.</p>
+        </details>
+        <details>
+          <summary>Does it compare models, or only drawings?</summary>
+          <p class="ans">Only drawings, and only PDFs of them. It takes two
+            PDFs and nothing else. This is a check on what you are issuing,
+            not a replacement for model-based change management.</p>
+        </details>
+        <details>
+          <summary>Can I use it on drawings I receive as well as ones I
+            send?</summary>
+          <p class="ans">Yes, and that is the other half of the job. A
+            supplier's revised drawing, a customer's updated spec, a
+            consultant's re-issue: the comparison does not care who drew it.
+            The revision row, date and drawn-by field change on every issue
+            from anyone, so those are recognised as routine and kept out of
+            the way.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in closer">
+      <h2>Run it on the last revision you issued</h2>
+      <p>Compare it against the one before, and read the list against the
+        revision block you wrote at the time. If they match, you have lost
+        two minutes. If they do not, you have found the thing this is for.</p>
+      <div class="actions">
+        <a class="btn primary" href="{{root}}#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}pricing/">Pricing</a>
+      </div>
+      <p class="alt-more">Also written for
+        <a href="{{root}}for/fabrication-shops/">fabrication and machine
+          shops</a> and
+        <a href="{{root}}for/quality-inspection/">quality and inspection</a>.</p>
+    </div>
+  </section>
+</main>

@@ -106,8 +106,11 @@ jobs:
           # Each page gets exactly one H1, a social card and a description a
           # search result will not cut in half. A crawler found all three
           # missing once; these keep them from going missing again.
-          for p in index.html pricing/index.html desktop/index.html \
-                   privacy/index.html terms/index.html refunds/index.html; do
+          # Every built page, found rather than listed: the alternatives pages
+          # were added once and left out of this loop, and the pages written
+          # per trade would have been too. 404.html has no h1 by design.
+          for p in $(cd site && find . -name '*.html' ! -name 404.html \
+                     | sed 's|^\./||' | sort); do
             n=$(grep -o '<h1[ >]' "site/$p" | wc -l)
             [ "$n" -eq 1 ] || { echo "::error::site/$p has $n H1 tags, expected 1"; exit 1; }
             grep -q 'property="og:image"' "site/$p" || {

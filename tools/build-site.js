@@ -669,6 +669,44 @@ const ALTERNATIVES = [
   };
 });
 
+// The same arrangement for the pages written at one trade rather than against
+// one competitor. Same job as the alternatives pages: somewhere specific for a
+// reader who arrived on a general page to land, and a question-and-answer
+// block that an answer engine can quote without reading the whole site.
+const AUDIENCES = [
+  {
+    slug: "fabrication-shops",
+    name: "fabrication and machine shops",
+    title: "Drawing revision comparison for fabrication shops",
+    file: "for-fabrication-shops.html",
+    description:
+      "A revised drawing arrives and nobody says what moved. Rev2Rev reports every change between two issues, dimensions as text, before you cut metal.",
+  },
+  {
+    slug: "design-engineers",
+    name: "mechanical and design engineers",
+    title: "Check your own revision before you issue it",
+    file: "for-design-engineers.html",
+    description:
+      "Reviewing your own revision is the hardest review to do. Rev2Rev lists what actually changed between two issues, so the revision block matches the drawing.",
+  },
+  {
+    slug: "quality-inspection",
+    name: "quality and inspection",
+    title: "Drawing revision comparison for quality and inspection",
+    file: "for-quality-inspection.html",
+    description:
+      "Which characteristics changed since the inspection plan was written. Rev2Rev reads dimensions and tolerances as text and exports the list as CSV.",
+  },
+].map((aud) => {
+  const body = fs.readFileSync(path.join(src, aud.file), "utf8");
+  return {
+    ...aud,
+    body,
+    faq: domain && faqSchema(body, aud.file, `for/${aud.slug}/`),
+  };
+});
+
 page({
   out: "index.html",
   body: HOME_BODY,
@@ -737,6 +775,18 @@ for (const alt of ALTERNATIVES) {
   });
 }
 
+for (const aud of AUDIENCES) {
+  page({
+    out: `for/${aud.slug}/index.html`,
+    body: aud.body,
+    title: `${aud.title} · Rev2Rev`,
+    description: aud.description,
+    depth: 2,
+    analytics: true,
+    schema: aud.faq && { "@context": "https://schema.org", "@graph": [aud.faq] },
+  });
+}
+
 // --- what a host expects -----------------------------------------------------
 write(".nojekyll", "");
 // IndexNow proves who may submit URLs for a domain by having them serve the
@@ -765,6 +815,7 @@ if (domain) {
     "pricing/",
     "desktop/",
     ...ALTERNATIVES.map((a) => `alternatives/${a.slug}/`),
+    ...AUDIENCES.map((a) => `for/${a.slug}/`),
     "privacy/",
     "terms/",
     "refunds/",

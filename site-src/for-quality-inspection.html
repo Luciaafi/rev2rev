@@ -1,0 +1,128 @@
+<main id="main">
+  <section class="band flush">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Who it&rsquo;s for</div>
+        <h1>For quality and inspection</h1>
+        <p>The part in front of you was made to a drawing. The question is
+          whether it was the current one, and if it was not, which
+          characteristics that actually affects. Working that out by holding
+          two prints up to the light is how it gets done in most places, and
+          it is how things get missed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow prose">
+      <h2>What inspection needs that a visual diff does not give</h2>
+      <p><b>Characteristics, not coloured pixels.</b> An inspection plan is
+        built from numbers and tolerances. A comparison that highlights a
+        region tells you to go and look; one that reports
+        <b>&ldquo;4 x &Oslash; 24&rdquo; &rarr; &ldquo;4 x &Oslash;
+        26&rdquo;</b>, or a tolerance that went from &plusmn;0.2 to
+        &plusmn;0.1, tells you which balloon to re-check and what the new
+        limit is.</p>
+      <p><b>Tolerance changes are the dangerous ones.</b> A dimension that
+        moves is obvious on any overlay, because the geometry moves with it.
+        A tolerance that tightens changes nothing you can see: the drawing
+        looks identical and the part that passed last month now fails.
+        Tolerances and geometric control frames are read as text, so a
+        tightening is reported as plainly as a hole appearing.</p>
+      <p><b>Routine paperwork should not pad the list.</b> Every issue
+        changes the revision row, the date and the drawn-by field. If those
+        come back as changes, the real ones sit underneath them, and after a
+        few sets people skim. They are recognised as routine and set aside,
+        so the list opens with what matters.</p>
+      <p><b>A record you can keep.</b> The comparison gives each difference a
+        number, a before and after crop, and a position in millimetres on the
+        sheet, and the whole list downloads as CSV. That goes in the
+        inspection record as evidence of what was checked and why, which is
+        the part an auditor asks about.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in two">
+      <div class="note-card">
+        <h3>What tends to get through</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>A tolerance tightened with no visible change to the
+            drawing</li>
+          <li>A datum added to or removed from a control frame</li>
+          <li>A surface finish or material note edited inside the general
+            notes block</li>
+          <li>A characteristic that exists on the new revision and was never
+            on the inspection plan</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>What you can put in the record</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>Every difference numbered, with before and after crops</li>
+          <li>Dimensions and tolerances as was and is, in text</li>
+          <li>Where each one sits on the sheet, in millimetres</li>
+          <li>A CSV of the whole list</li>
+          <li>A comparison run on your own machine, with nothing
+            uploaded</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Questions</div>
+        <h2>Before it goes near a quality system</h2>
+      </div>
+      <div class="qa">
+        <details>
+          <summary>Is this a validated tool we can cite in a quality
+            procedure?</summary>
+          <p class="ans">No, and it should not be described as one. It is a
+            comparison that produces a list for a person to check, not a
+            measurement system, and it carries no qualification against any
+            standard. Treat its output as a prompt for review and keep the
+            drawing as the authority. If your procedure needs validated
+            software, this is not that.</p>
+        </details>
+        <details>
+          <summary>Does it balloon the drawing or produce an inspection
+            plan?</summary>
+          <p class="ans">No. It numbers the changes between two revisions,
+            not every characteristic on the drawing. It tells you what is
+            different since the plan was written, which is a different and
+            smaller job than writing the plan.</p>
+        </details>
+        <details>
+          <summary>Can we run it on an inspection terminal with no internet
+            access?</summary>
+          <p class="ans">Yes. The browser version runs entirely in the
+            browser with no server behind it, and the page is served with a
+            Content-Security-Policy that names no origin it may connect to,
+            so the browser itself blocks any request. The desktop app, $59
+            once per seat, refuses network requests outright and installs
+            without a connection.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in closer">
+      <h2>Check it against a non-conformance you already raised</h2>
+      <p>Find a job where the revision turned out to be the problem. Compare
+        the two issues and see whether the characteristic that caught you is
+        in the list, and how far up. That is the only test worth running.</p>
+      <div class="actions">
+        <a class="btn primary" href="{{root}}#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}pricing/">Pricing</a>
+      </div>
+      <p class="alt-more">Also written for
+        <a href="{{root}}for/fabrication-shops/">fabrication and machine
+          shops</a> and
+        <a href="{{root}}for/design-engineers/">design engineers</a>.</p>
+    </div>
+  </section>
+</main>

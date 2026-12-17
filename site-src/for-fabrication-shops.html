@@ -1,0 +1,130 @@
+<main id="main">
+  <section class="band flush">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Who it&rsquo;s for</div>
+        <h1>For fabrication and machine shops</h1>
+        <p>A revised drawing arrives. Nobody tells you what moved. The
+          customer says &ldquo;minor change&rdquo;, the revision note says
+          &ldquo;updated per RFI 14&rdquo;, and somewhere on four sheets of
+          A1 a hole pattern is 2 mm different. You find out at inspection, or
+          you find out when the part does not fit.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow prose">
+      <h2>What makes this hard on the shop floor</h2>
+      <p><b>The change list you were given is not the change list.</b>
+        Revision notes are written by the person who made the change, in a
+        hurry, for themselves. &ldquo;Updated hole positions&rdquo; does not
+        say which holes, on which sheet, by how much. Rev2Rev does not read
+        the note. It compares the two sheets and reports what is actually
+        different, whether or not anybody wrote it down.</p>
+      <p><b>A re-plot looks like a change and is not one.</b> The same drawing
+        printed at 99.8% or shifted a millimetre will light up any overlay you
+        put it through, and after the third false alarm people stop looking.
+        Rev2Rev measures the scale, the offset and the quarter-turn rotation
+        between the two sheets and corrects all three before it compares
+        anything, so what is left is real.</p>
+      <p><b>A number has to come back as a number.</b> Knowing that something
+        changed near the top-left of sheet 2 is not enough to quote or cut
+        from. A change reads <b>&ldquo;4 x &Oslash; 24&rdquo; &rarr;
+        &ldquo;4 x &Oslash; 26&rdquo;</b>, with where it sits on the sheet in
+        millimetres, so you can take it straight to the programmer.</p>
+      <p><b>The drawing does not leave the building.</b> Plenty of shops work
+        under customer agreements that forbid uploading drawings anywhere.
+        The browser version has no server behind it and the page is served
+        with a Content-Security-Policy naming no origin it may connect to, so
+        the browser blocks any attempt to send anything. You can pull the
+        network cable out and keep working.</p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in two">
+      <div class="note-card">
+        <h3>Where it bites</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>A tolerance tightened and the process that was fine last
+            revision no longer holds it</li>
+          <li>A hole moved, and the fixture was built to the old
+            position</li>
+          <li>A material or finish note changed three lines into the general
+            notes</li>
+          <li>A sheet was inserted, so every sheet after it is numbered
+            differently than last time</li>
+        </ul>
+      </div>
+      <div class="note-card">
+        <h3>What you get back</h3>
+        <ul class="ticks" style="margin-top:16px">
+          <li>A numbered list of every difference, with a before and after
+            crop of each</li>
+          <li>Dimensions and tolerances as text, was and is</li>
+          <li>Position in millimetres on the sheet, and a numbered box on the
+            drawing</li>
+          <li>Revision rows, dates and drawn-by fields set aside as routine,
+            so they do not pad the list</li>
+          <li>A CSV you can paste into the job folder or the
+            traveller</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band surface">
+    <div class="in narrow">
+      <div class="head">
+        <div class="eyebrow">Questions</div>
+        <h2>Before you put it in the workflow</h2>
+      </div>
+      <div class="qa">
+        <details>
+          <summary>Our drawings come as scanned PDFs, not native CAD
+            exports. Does that work?</summary>
+          <p class="ans">Partly, and it is worth testing with your own files
+            before you rely on it. Geometry comparison works on a scan,
+            because it compares what is drawn. Reading a dimension back as
+            text needs the text to be text: a vector PDF exported from CAD
+            has that, a flat scan of a paper print does not. If your
+            customer issues native PDFs you get the full result. Try a pair
+            you already know the answer to, free, before deciding.</p>
+        </details>
+        <details>
+          <summary>We get multi-sheet drawing sets. Does it handle
+            those?</summary>
+          <p class="ans">Yes. Sheets are paired by drawing number rather
+            than by position in the file, so a sheet inserted in the middle
+            of the set does not throw everything after it out of step. A
+            dense A0 sheet takes about seven seconds.</p>
+        </details>
+        <details>
+          <summary>Does every machine need a licence?</summary>
+          <p class="ans">Only if you want the desktop app, which is $59 once
+            per seat with no subscription. The browser version is free and
+            not limited: it is the same comparison, running in the browser
+            you already have, offline. A shop can run it on every terminal
+            without paying anything.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="in closer">
+      <h2>Try it on a job you already ran</h2>
+      <p>Take a revision pair where you know what changed, and one where
+        something got missed. See whether the list matches what you found the
+        hard way. It costs nothing and nothing leaves your machine.</p>
+      <div class="actions">
+        <a class="btn primary" href="{{root}}#try">Compare two drawings</a>
+        <a class="btn ghost" href="{{root}}pricing/">Pricing</a>
+      </div>
+      <p class="alt-more">Also written for
+        <a href="{{root}}for/design-engineers/">design engineers</a> and
+        <a href="{{root}}for/quality-inspection/">quality and inspection</a>.</p>
+    </div>
+  </section>
+</main>
