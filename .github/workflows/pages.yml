@@ -50,6 +50,11 @@ jobs:
           # every page's footer. Asking for a refund depends on it, so the
           # build is checked below rather than trusted to have it set.
           REV2REV_CONTACT: admakesperfect@gmail.com
+          # The demo film, by base name: site-src/video/demo.webm, demo.mp4 and
+          # demo-poster.jpg. Naming it is what puts the film on the home page,
+          # grants media-src to that one page, and adds the paragraph the
+          # privacy page owes a visitor about it. Unset it and all three go.
+          REV2REV_VIDEO: demo
       # Fail loudly rather than serve a page that reaches out to Google Fonts.
       - name: Check the site asks for nothing off-origin
         run: |
