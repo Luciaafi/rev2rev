@@ -166,7 +166,13 @@ a.btn {
 #setup .setup-inner {
   max-width: var(--container);
 }
-#setup .setup-inner > * {
+/* Prose keeps a readable measure. Everything else takes the page's own
+   width, so the hero lines up with the band below it and with every section
+   after it, instead of sitting in the left two thirds of a rule that runs the
+   full width — which reads as the whole block being pushed to one side. */
+#setup .setup-inner > .eyebrow,
+#setup .setup-inner > h1,
+#setup .setup-inner > .lede {
   max-width: 820px;
 }
 .hero-trust {
