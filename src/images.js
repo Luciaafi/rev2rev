@@ -63,6 +63,39 @@ function downsampleChange(map, w, h, dw, dh) {
   return out;
 }
 
+/**
+ * How much of each pixel the mask covers, 0..255, as a 3x3 mean.
+ *
+ * Run after the dilation, never before: a change one pixel wide has a solid
+ * core by then, so softening its edges does not leave the whole of it half
+ * transparent. Integer sums throughout — the same thing in Float32 is 50 MB of
+ * scratch on an A0 sheet, inside a worker, for no extra precision.
+ */
+function coverage(mask, w, h) {
+  const rows = new Uint8Array(w * h); // 0..3, the horizontal sum
+  for (let y = 0; y < h; y++) {
+    const r = y * w;
+    for (let x = 0; x < w; x++) {
+      rows[r + x] =
+        mask[r + (x > 0 ? x - 1 : 0)] +
+        mask[r + x] +
+        mask[r + (x < w - 1 ? x + 1 : w - 1)];
+    }
+  }
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const u = (y > 0 ? y - 1 : 0) * w;
+    const m = y * w;
+    const d = (y < h - 1 ? y + 1 : h - 1) * w;
+    for (let x = 0; x < w; x++) {
+      out[m + x] = Math.round(
+        ((rows[u + x] + rows[m + x] + rows[d + x]) * 255) / 9,
+      );
+    }
+  }
+  return out;
+}
+
 function maskCanvas(codes, w, h, grow) {
   // grow each colour separately so thin changes stay visible when zoomed out
   const addMask = new Uint8Array(w * h);
@@ -73,20 +106,30 @@ function maskCanvas(codes, w, h, grow) {
   }
   const a = grow > 0 ? dilate(addMask, w, h, grow) : addMask;
   const r = grow > 0 ? dilate(remMask, w, h, grow) : remMask;
+  // Soft edges, because this is drawn at display resolution and then magnified
+  // by the viewer: at 130% on a 2x screen one pixel of it covers 2.6 on the
+  // glass. An alpha that is only ever 0 or 255 gives the browser nothing to
+  // interpolate, so the change ink climbs the zoom as a staircase while the
+  // greyscale drawing underneath it, which is anti-aliased, stays smooth.
+  const ac = coverage(a, w, h);
+  const rc = coverage(r, w, h);
   const canvas = createCanvas(w, h);
   const ctx = canvas.getContext("2d");
   const img = ctx.createImageData(w, h);
   const d = img.data;
   for (let p = 0, i = 0; p < w * h; p++, i += 4) {
-    const colour = r[p] ? COLOURS.removed : a[p] ? COLOURS.added : null;
-    if (!colour) {
+    const rv = rc[p];
+    const av = ac[p];
+    if (!rv && !av) {
       d[i + 3] = 0;
       continue;
     }
+    // Removed takes a tie, as it did when these were flags rather than cover.
+    const colour = rv >= av ? COLOURS.removed : COLOURS.added;
     d[i] = colour[0];
     d[i + 1] = colour[1];
     d[i + 2] = colour[2];
-    d[i + 3] = 255;
+    d[i + 3] = rv >= av ? rv : av;
   }
   ctx.putImageData(img, 0, 0);
   return canvas;
@@ -96,7 +139,15 @@ function maskCanvas(codes, w, h, grow) {
  * Page-level assets at display resolution.
  * @returns {{dw:number, dh:number, scale:number, old:Buffer, new:Buffer, mask:Buffer}}
  */
-export function pageAssets({ oldGray, newGray, map, w, h, maxDisplay = 2600, quality = 72 }) {
+export function pageAssets({
+  oldGray,
+  newGray,
+  map,
+  w,
+  h,
+  maxDisplay = 2600,
+  quality = 72,
+}) {
   const scale = Math.min(1, maxDisplay / Math.max(w, h));
   const dw = Math.max(1, Math.round(w * scale));
   const dh = Math.max(1, Math.round(h * scale));
@@ -157,9 +208,22 @@ function cropCanvas(gray, w, h, box, maxW, boxColour) {
  * nothing. Every crop is widened to at least `minMm` of sheet and kept to a
  * sane aspect, so the change is always shown with the drawing around it.
  */
-export function regionCrops({ oldGray, newGray, w, h, region, dpi = 200, minMm = 24, maxW = 560, quality = 78 }) {
+export function regionCrops({
+  oldGray,
+  newGray,
+  w,
+  h,
+  region,
+  dpi = 200,
+  minMm = 24,
+  maxW = 560,
+  quality = 78,
+}) {
   const minPx = Math.round((minMm / 25.4) * dpi);
-  const pad = Math.max(Math.round(dpi * 0.06), Math.round(0.3 * Math.max(region.w, region.h)));
+  const pad = Math.max(
+    Math.round(dpi * 0.06),
+    Math.round(0.3 * Math.max(region.w, region.h)),
+  );
   let bw = Math.max(region.w + pad * 2, minPx);
   let bh = Math.max(region.h + pad * 2, Math.round(minPx * 0.55));
   bh = Math.max(bh, Math.round(bw / 6)); // a one-line note gets its neighbours
@@ -173,7 +237,9 @@ export function regionCrops({ oldGray, newGray, w, h, region, dpi = 200, minMm =
     h: Math.round(Math.min(bh, h)),
     mark: { x: region.x, y: region.y, w: region.w, h: region.h },
   };
-  const before = oldGray ? cropCanvas(oldGray, w, h, box, maxW, "#dc2626") : null;
+  const before = oldGray
+    ? cropCanvas(oldGray, w, h, box, maxW, "#dc2626")
+    : null;
   const after = cropCanvas(newGray, w, h, box, maxW, "#16a34a");
   const ref = before || after;
   return {

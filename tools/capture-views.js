@@ -264,6 +264,48 @@ app.whenReady().then(async () => {
    * size it claims to be whatever the display did.
    */
   const shots = new Map();
+  /** The frame handed over last, so a repeat of it can be recognised. */
+  let lastFrame = null;
+
+  /**
+   * Capture, once the window has actually repainted.
+   *
+   * capturePage hands back the last composited frame, which after a click that
+   * changes what is on screen is still the one before it. A pause usually
+   * covers that and silently stops covering it the day the page gets slower:
+   * this is how new.png came to be a byte-for-byte copy of changes.png, the
+   * Changes view filed under the New name, with both logs reading correctly.
+   * So wait for the pixels to change rather than for a number of milliseconds.
+   */
+  const grab = async (rect, label) => {
+    // The first frame has nothing to differ from, and "different from the one
+    // before" is no help there: what it needs is for the window to have
+    // stopped moving. The HUD can already read the new zoom while the pixels
+    // on screen are still the old one, which is how a 220% frame came back
+    // from a viewer the log had at 130%. So wait for two captures in a row to
+    // come back the same, and only then open the shutter.
+    let prev = null;
+    for (let i = 0; i < 20; i++) {
+      const img = await win.webContents.capturePage(rect);
+      const png = img.toPNG();
+      const sum = createHash("sha256").update(png).digest("hex");
+      const ok = lastFrame === null ? sum === prev : sum !== lastFrame;
+      if (ok) {
+        lastFrame = sum;
+        return { img, png, sum };
+      }
+      prev = sum;
+      await wait(200);
+    }
+    return fail(
+      lastFrame === null
+        ? `${label} never stopped moving — four seconds of captures and no two ` +
+            `the same, so whatever was saved would be a frame mid-flight`
+        : `${label} never repainted — it is still the frame before it, so it ` +
+            `would be saved showing something other than what it is named for`,
+    );
+  };
+
   const shoot = async (scene) => {
     await run(
       win,
@@ -280,13 +322,17 @@ app.whenReady().then(async () => {
         `${scene.name} is meant to be the ${scene.mode} view and the page has ` +
           `left it — the frame would show something else under that name`,
       );
-    const img = await win.webContents.capturePage({
-      x: 0,
-      y: 0,
-      width: Math.round(width * dip),
-      height: Math.round(height * dip),
-    });
-    const raw = img.toPNG();
+    const got_ = await grab(
+      {
+        x: 0,
+        y: 0,
+        width: Math.round(width * dip),
+        height: Math.round(height * dip),
+      },
+      scene.name,
+    );
+    if (!got_) return;
+    const { img, png: raw } = got_;
     const was = { w: raw.readUInt32BE(16), h: raw.readUInt32BE(20) };
     if (was.w < width || was.h < height)
       return fail(
@@ -358,6 +404,29 @@ app.whenReady().then(async () => {
   // smear across the frame. Backing off keeps the change in the middle and lets
   // the drawing around it carry the picture. The viewer zooms on wheel events,
   // so that is what this sends — one, at the middle of the canvas.
+  /** What the viewer says it is doing: zoom and sheet size. */
+  const hud = () => run(win, `document.getElementById("hud").textContent`);
+
+  /**
+   * Wait until the viewer stops moving — the same zoom read twice running.
+   *
+   * Selecting a change animates the zoom, and anything sent during that
+   * animation is overwritten when it lands. A fixed pause is not a wait for
+   * it: the page got slower the day the change mask started being feathered,
+   * and the zoom-out quietly stopped taking, leaving every frame at 220%
+   * where the set before it was at 130%.
+   */
+  const settled = async () => {
+    let last = null;
+    for (let i = 0; i < 40; i++) {
+      const now = await hud();
+      if (now && now === last) return now;
+      last = now;
+      await wait(150);
+    }
+    return last;
+  };
+
   const backOff = () =>
     run(
       win,
@@ -389,20 +458,23 @@ app.whenReady().then(async () => {
       win,
       `(() => { const el = document.querySelector('.change[data-n="${pick}"]');
          if (el) el.click(); })();
-       new Promise(r => setTimeout(r, 900));`,
+       new Promise(r => setTimeout(r, 200));`,
     );
-    if (zoomOut > 1) await backOff();
+    const close = await settled();
+    if (zoomOut > 1) {
+      await backOff();
+      const out = await settled();
+      if (out === close)
+        return fail(
+          `--zoom-out ${zoomOut} did not move the viewer: still at ${close}. ` +
+            `The wheel event went in while the zoom was still animating.`,
+        );
+    }
+    return true;
   };
 
   await fitSheet();
-  await run(
-    win,
-    `(() => { const el = document.querySelector('.change[data-n="${pick}"]');
-       if (el) el.click(); })();
-     new Promise(r => setTimeout(r, 900));`,
-  );
-
-  if (zoomOut > 1) await backOff();
+  if (!(await frameChange())) return;
 
   const state = await run(
     win,
@@ -528,7 +600,7 @@ app.whenReady().then(async () => {
       // are nothing at that size, two hairlines and an invisible divider, so
       // those go in close on one change instead.
       await fitSheet();
-      if (scene.frame === "change") await frameChange();
+      if (scene.frame === "change" && !(await frameChange())) return;
       if (!(await select(scene.mode))) return;
       if (scene.mode === "swipe" && !(await dragDivider())) return;
       if (!(await shoot(scene))) return;
@@ -560,15 +632,34 @@ app.whenReady().then(async () => {
           `${state.hud.trim()} — the viewer was still moving when it was taken`,
       );
 
+    // Ask again, here, with the shutter open: the viewer can leave a mode on
+    // its own after it was selected, and a frame named for one view showing
+    // another reads perfectly well in the log.
+    if (!(await isOn(m)))
+      return fail(
+        `${m} was selected and the viewer has left it — the frame would show ` +
+          `something else under that name`,
+      );
+
     // The crop is in CSS pixels; toPNG is told the ratio because it hands back
     // the 1x representation unless asked for the one actually painted.
-    const img = await win.webContents.capturePage({
-      x: Math.round(state.x * dip),
-      y: Math.round(state.y * dip),
-      width: Math.round(state.w * dip),
-      height: Math.round(state.h * dip),
-    });
-    const png = img.toPNG();
+    const grabbed = await grab(
+      {
+        x: Math.round(state.x * dip),
+        y: Math.round(state.y * dip),
+        width: Math.round(state.w * dip),
+        height: Math.round(state.h * dip),
+      },
+      `${m}.png`,
+    );
+    if (!grabbed) return;
+    const { png, sum } = grabbed;
+    if (shots.has(sum))
+      return fail(
+        `${m}.png is identical to ${shots.get(sum)} — one of the two is not ` +
+          `showing the view it is named for`,
+      );
+    shots.set(sum, `${m}.png`);
     const file = path.join(out, `${m}.png`);
     fs.writeFileSync(file, png);
 
